@@ -7,6 +7,7 @@ import { adminFetch } from "@/lib/api";
 import { smallImage } from "@/lib/images";
 import { useAdmin } from "./AdminProvider";
 import ImageDropzone from "./ImageDropzone";
+import { FeatureList, SpecTable, toSpecRows } from "./ProductDetailsEditors";
 
 const SEO_DESC_LENGTH = 160;
 
@@ -38,6 +39,11 @@ export default function ProductForm({ product }) {
     meta_title: !!product?.meta_title && product.meta_title !== product.title,
     meta_description:
       !!product?.meta_description && product.meta_description !== seoDescription(product.description),
+  });
+  const [features, setFeatures] = useState(() => (product?.features?.length ? product.features : [""]));
+  const [specs, setSpecs] = useState(() => {
+    const rows = toSpecRows(product?.specifications);
+    return rows.length ? rows : [{ label: "", value: "" }];
   });
   const existing = (product?.images || []).map((im) => ({
     key: `e${im.id}`,
@@ -82,6 +88,8 @@ export default function ProductForm({ product }) {
       e.sale_price = "Sale price must be lower than price";
     if (Number(f.stock) < 0) e.stock = "Stock cannot be negative";
     if (!items.length) e.images = "Add at least one image";
+    if (specs.some((r) => !!r.label.trim() !== !!r.value.trim()))
+      e.specifications = "Fill in both the name and value for each specification";
     return e;
   };
 
@@ -93,6 +101,11 @@ export default function ProductForm({ product }) {
 
     const fd = new FormData();
     Object.entries(f).forEach(([k, v]) => fd.append(k, v));
+    fd.append("features", JSON.stringify(features.map((x) => x.trim()).filter(Boolean)));
+    fd.append(
+      "specifications",
+      JSON.stringify(specs.map((r) => ({ label: r.label.trim(), value: r.value.trim() })).filter((r) => r.label && r.value)),
+    );
     let n = 0;
     const order = [];
     const tok = {};
@@ -225,6 +238,18 @@ export default function ProductForm({ product }) {
             value={f.description}
             onChange={set("description")}
           />
+        </div>
+        <div className="field full">
+          <label>
+            Product features <small>(one point per line, shown as a checklist)</small>
+          </label>
+          <FeatureList items={features} onChange={setFeatures} error={errors.features} />
+        </div>
+        <div className="field full">
+          <label>
+            Product specifications <small>(shown as a table)</small>
+          </label>
+          <SpecTable rows={specs} onChange={setSpecs} error={errors.specifications} />
         </div>
         <div className="field full">
           <label>

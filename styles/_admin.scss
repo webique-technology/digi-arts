@@ -1310,3 +1310,31 @@ $admin-heading: var(--font-admin-heading, #{v.$font-heading}), serif;
     resize: vertical;
   }
 }
+
+.listedit {
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+
+    &--spec,
+    &--head {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 34px;
+    }
+
+    &--head {
+      margin-bottom: 0.25rem;
+      font-size: v.$fs-xs;
+      font-weight: 600;
+      color: v.$color-text-muted;
+    }
+  }
+
+  &__add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}

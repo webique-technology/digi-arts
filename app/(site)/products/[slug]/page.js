@@ -131,6 +131,11 @@ export default async function ProductPage({ params }) {
     },
   };
   const relatedProducts = await loadRelated(p, offline);
+  const features = (p.features || []).filter(Boolean);
+  // Rows of { label, value }; older data stored a plain object
+  const specifications = Array.isArray(p.specifications)
+    ? p.specifications
+    : Object.entries(p.specifications || {}).map(([label, value]) => ({ label, value }));
 
   return (
     <>
@@ -230,35 +235,38 @@ export default async function ProductPage({ params }) {
                 {p.description && (
                   <p className="small text-muted mb-0">{p.description}</p>
                 )}
-                <hr className="my-4 text-muted opacity-25" />
-              
-                <strong className="small text-dark mb-2">Product Features</strong>
-                <div className="small text-muted">
-                 {p.features && p.features.length > 0 ? (
-                    <ul className="features-list mb-0">
-                      {p.features.map((feature, index) => (
-                        <li key={index} className="mb-1">
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-
-                <hr className="my-4 text-muted opacity-25" />
-                 <strong className="small text-dark mb-2">Product Specifications</strong>
-                <div className="small text-muted">
-                  {p.specifications && Object.keys(p.specifications).length > 0 ? (
-                    <div className="specifications-table">
-                      {Object.entries(p.specifications).map(([key, value]) => (
-                        <div className="specification-row" key={key}>
-                          <span className="specification-label">{key}</span>
-                          <span className="specification-value">{value}</span>
-                        </div>
-                      ))}
+                {features.length > 0 && (
+                  <>
+                    <hr className="my-4 text-muted opacity-25" />
+                    <strong className="small text-dark mb-2">Product Features</strong>
+                    <div className="small text-muted">
+                      <ul className="features-list mb-0">
+                        {features.map((feature, index) => (
+                          <li key={index} className="mb-1">
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  ) : null}
-                </div>
+                  </>
+                )}
+
+                {specifications.length > 0 && (
+                  <>
+                    <hr className="my-4 text-muted opacity-25" />
+                    <strong className="small text-dark mb-2">Product Specifications</strong>
+                    <div className="small text-muted">
+                      <div className="specifications-table">
+                        {specifications.map((row, index) => (
+                          <div className="specification-row" key={index}>
+                            <span className="specification-label">{row.label}</span>
+                            <span className="specification-value">{row.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
