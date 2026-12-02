@@ -37,7 +37,7 @@ $admin-heading: var(--font-admin-heading, #{v.$font-heading}), serif;
     --side-active: rgba(255, 255, 255, 0.11);
     --side-accent: #d9bd7e;
 
-    background: linear-gradient(180deg, #23392a 0%, var(--side-bg) 100%);
+    background: #53453b;
     color: #fff;
     display: flex;
     flex-direction: column;
@@ -787,7 +787,6 @@ $admin-heading: var(--font-admin-heading, #{v.$font-heading}), serif;
 // ---- Phone login ----
 .login {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   min-height: 100vh;
 
   @include m.down(v.$bp-md) {
@@ -800,6 +799,7 @@ $admin-heading: var(--font-admin-heading, #{v.$font-heading}), serif;
     display: flex;
     align-items: center;
     justify-content: center;
+    display: none;
 
     @include m.down(v.$bp-md) {
       display: none;
@@ -854,6 +854,7 @@ $admin-heading: var(--font-admin-heading, #{v.$font-heading}), serif;
     background: none;
     border: 0;
     color: v.$color-primary;
+    display:none;
   }
 }
 
