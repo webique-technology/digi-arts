@@ -1,11 +1,11 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
-  FiBookOpen, FiExternalLink, FiFolder, FiGrid, FiImage, FiLogOut, FiMail, FiMessageSquare,
-  FiPackage, FiPercent, FiSettings, FiShoppingBag,
+  FiBookOpen, FiBriefcase, FiExternalLink, FiFolder, FiGrid, FiImage, FiLogOut, FiMail, FiMessageSquare,
+  FiPackage, FiPercent, FiSettings, FiShoppingBag, FiYoutube,
 } from 'react-icons/fi';
 import { useAdmin } from './AdminProvider';
 import ConfirmModal from './ConfirmModal';
@@ -20,6 +20,7 @@ const SECTIONS = [
     title: 'Sales',
     items: [
       { href: '/admin/orders', label: 'Orders', icon: FiShoppingBag, badge: 'orders_new' },
+      { href: '/admin/bulk-enquiries', label: 'Bulk enquiries', icon: FiBriefcase },
       { href: '/admin/coupons', label: 'Coupons', icon: FiPercent },
     ],
   },
@@ -29,6 +30,7 @@ const SECTIONS = [
       { href: '/admin/products', label: 'Products', icon: FiPackage },
       { href: '/admin/categories', label: 'Categories', icon: FiFolder },
       { href: '/admin/banners', label: 'Banners', icon: FiImage },
+      { href: '/admin/videos', label: 'Videos', icon: FiYoutube },
       { href: '/admin/blogs', label: 'Blogs', icon: FiBookOpen },
     ],
   },
@@ -43,6 +45,15 @@ const SECTIONS = [
 const SETTINGS = { href: '/admin/settings', label: 'Settings', icon: FiSettings };
 const NAV = [...SECTIONS.flatMap((s) => s.items), SETTINGS];
 
+// Tapping anywhere on a table row opens it via the row's [data-row-open] control.
+function openRow(e) {
+  if (e.button !== 0 || e.defaultPrevented) return;
+  const row = e.target.closest('table.table tbody tr');
+  if (!row || e.target.closest('a, button, input, select, textarea, label')) return;
+  if (window.getSelection()?.toString()) return;
+  row.querySelector('[data-row-open]')?.click();
+}
+
 const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'A';
 
 export default function AdminShell({ children }) {
@@ -52,8 +63,16 @@ export default function AdminShell({ children }) {
   const [counts, setCounts] = useState({});
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const mainRef = useRef(null);
   const active = (n) => (n.exact ? pathname === n.href : pathname.startsWith(n.href));
   const current = NAV.find(active)?.label || 'Admin';
+
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!root) return undefined;
+    root.addEventListener('click', openRow);
+    return () => root.removeEventListener('click', openRow);
+  }, []);
 
   useEffect(() => {
     adminFetch('/admin/stats').then((r) => setCounts(r.data || {})).catch(() => {});
@@ -135,7 +154,7 @@ export default function AdminShell({ children }) {
           </button>
         </div>
       </aside>
-      <div className="shell__main">
+      <div className="shell__main" ref={mainRef}>
         <header className="shell__top">
           <button className="shell__menu" type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="admin-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'} data-testid={TEST_IDS.adminMenuToggle}>
             <MenuIcon /><span>Menu</span>

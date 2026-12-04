@@ -265,4 +265,15 @@
             border-radius: 13px;
         }
     }
+
+    /* Image-only slides: no dark tint, whole slide is the link */
+    .swiper-slide.hero__slides--plain::before {
+        display: none;
+    }
+
+    .hero__link {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+    }
 }

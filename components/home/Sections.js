@@ -6,9 +6,12 @@ import { Navigation, Pagination, Autoplay } from "swiper/modules";
 import { IoMdArrowBack, IoMdArrowForward } from "react-icons/io";
 import Link from "next/link";
 import Visual from "@/components/Visual";
+import ResponsiveImage from "@/components/ResponsiveImage";
+import { imageUrl } from "@/lib/api";
+import { srcSet } from "@/lib/images";
 import ProductCard from "@/components/ProductCard";
 import Carousel from "@/components/Carousel";
-import { HOME, SITE_INFO, youtubeVideos } from "@/data/site";
+import { HOME, SITE_INFO } from "@/data/site";
 import { TEST_IDS } from "@/components/testIds";
 import { SparklesIcon, GiftIcon, QualityIcon } from "@/components/Icons";
 import { Container } from "react-bootstrap";
@@ -119,17 +122,55 @@ export function BestSellers({ products = [], banners = [] }) {
               loop={bannerList.length > 1}
               className="best-sellers__banner-swiper"
             >
-              {bannerList.map((banner, index) => (
-                <SwiperSlide key={banner.id || index}>
-                  <div className="best-sellers__banner-card">
-                    <img
-                      src={banner.image || banner.src || banner}
-                      alt={banner.title || `Best seller banner ${index + 1}`}
+              {bannerList.map((banner, index) => {
+                const alt =
+                  banner.alt_text ||
+                  banner.title ||
+                  `Best seller banner ${index + 1}`;
+                const image = banner.image_desktop ? (
+                  <picture style={{ display: "contents" }}>
+                    {banner.image_mobile && (
+                      <source
+                        media="(max-width: 767px)"
+                        srcSet={
+                          srcSet(banner.image_mobile_variants) ||
+                          imageUrl(banner.image_mobile)
+                        }
+                        sizes="100vw"
+                      />
+                    )}
+                    <ResponsiveImage
+                      src={banner.image_desktop}
+                      variants={banner.image_desktop_variants}
+                      sizes="(max-width: 991px) 100vw, 420px"
+                      alt={alt}
                       loading="lazy"
                     />
-                  </div>
-                </SwiperSlide>
-              ))}
+                  </picture>
+                ) : (
+                  <img
+                    src={banner.image || banner.src || banner}
+                    alt={alt}
+                    loading="lazy"
+                  />
+                );
+                return (
+                  <SwiperSlide key={banner.id || index}>
+                    <div className="best-sellers__banner-card">
+                      {banner.link_url ? (
+                        <Link
+                          href={banner.link_url}
+                          style={{ display: "block", width: "100%", height: "100%" }}
+                        >
+                          {image}
+                        </Link>
+                      ) : (
+                        image
+                      )}
+                    </div>
+                  </SwiperSlide>
+                );
+              })}
 
               {/* Custom Arrow Buttons */}
               <button
@@ -249,170 +290,6 @@ export function CustomOrders() {
             EVERY DETAIL TELLS A STORY
           </span>
         </div>
-      </div>
-    </section>
-  );
-}
-
-export function InstagramRow() {
-  const videoRefs = useRef([]);
-  const swiperRef = useRef(null);
-const [activeVideo, setActiveVideo] = useState(null);
-const getYouTubeId = (url) => {
-  const match = url?.match(
-    /(?:youtu\.be\/|youtube\.com\/(?:shorts\/|embed\/|watch\?v=))([^?&/]+)/
-  );
-  return match?.[1] || "";
-};
-  useEffect(() => {
-    const videos = videoRefs.current.filter(Boolean);
-
-    if (!videos.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const video = entry.target;
-
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-            video.play().catch(() => {});
-          } else {
-            video.pause();
-          }
-        });
-      },
-      {
-        threshold: [0, 0.6, 1],
-      },
-    );
-
-    videos.forEach((video) => observer.observe(video));
-
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-     <section className="instagram-section collection__banner section-padding">
-      <div className="container">
-        <div className="instagram-section__header title-row-margin">
-          <div>
-            <h2 className="shop-category__title fp-heading text-start">
-              Trending Now on <span>YouTube</span>
-            </h2>
-          </div>
-
-          <div className="instagram-section__actions">
-            {SITE_INFO.youtube && (
-              <a
-                href={SITE_INFO.youtube}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="instagram-section__follow"
-              >
-                Subscribe on YouTube <span aria-hidden="true">↗</span>
-              </a>
-            )}
-
-            <div className="instagram-carousel-controls">
-              <button
-                type="button"
-                aria-label="Previous videos"
-                onClick={() => swiperRef.current?.slidePrev()}
-              >
-                <IoMdArrowBack />
-              </button>
-
-              <button
-                type="button"
-                aria-label="Next videos"
-                onClick={() => swiperRef.current?.slideNext()}
-              >
-                <IoMdArrowForward />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <Swiper
-          modules={[Navigation]}
-          onBeforeInit={(swiper) => {
-            swiperRef.current = swiper;
-          }}
-          loop
-          grabCursor
-          simulateTouch
-          touchEventsTarget="container"
-          preventClicks={false}
-          preventClicksPropagation={false}
-          edgeSwipeDetection
-          touchStartPreventDefault={false}
-          spaceBetween={16}
-          slidesPerView={2}
-          breakpoints={{
-            480: { slidesPerView: 2, spaceBetween: 16 },
-            768: { slidesPerView: 3, spaceBetween: 20 },
-            1024: { slidesPerView: 4, spaceBetween: 24 },
-            1280: { slidesPerView: 5, spaceBetween: 24 },
-          }}
-          className="insta"
-        >
-          {youtubeVideos.map((item) => {
-            const videoId = getYouTubeId(item.video);
-
-            return (
-              <SwiperSlide key={item.id} className="insta__slide">
-                <div className="insta__item">
-                  <iframe
-                    className="insta__media"
-                    src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&controls=0&playsinline=1`}
-                    title={item.alt || "YouTube Short"}
-                    allow="autoplay; encrypted-media; picture-in-picture"
-                    style={{
-                      pointerEvents: "none",
-                      width: "100%",
-                      display: "block",
-                    }}
-                  />
-
-                  <button
-                    type="button"
-                    className="insta__click-layer"
-                    aria-label="Open YouTube Short"
-                    onClick={() => setActiveVideo(videoId)}
-                  />
-                </div>
-              </SwiperSlide>
-            );
-          })}
-        </Swiper>
-
-        {activeVideo && (
-          <div
-            className="youtube__modal"
-            onClick={() => setActiveVideo(null)}
-          >
-            <button
-              type="button"
-              className="youtube__close"
-              onClick={() => setActiveVideo(null)}
-              aria-label="Close video"
-            >
-              ×
-            </button>
-
-            <div
-              className="youtube__modal-content"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${activeVideo}?autoplay=1`}
-                title="YouTube Short"
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        )}
       </div>
     </section>
   );

@@ -9,9 +9,13 @@ import { Col, Row } from "react-bootstrap";
 import ProductCard from "@/components/ProductCard";
 import MessagePopup from "@/components/MessagePopup";
 import { getPublicResult } from "@/lib/api";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import {
   DEMO_CATEGORIES,
+  categoryHref,
+  findCategory,
   getCategoryTiles,
+  getCategoryTree,
   getDemoProducts,
   isCatalogUnavailable,
 } from "@/lib/catalog";
@@ -21,50 +25,7 @@ import {
 const titleCase = (s = "") =>
   s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
-export function generateMetadata({ searchParams = {} }) {
-  const filtered = ["category", "min", "max", "sort", "q", "in_stock"].some(
-    (k) => searchParams[k],
-  );
-  return {
-    title: searchParams.category
-      ? titleCase(searchParams.category)
-      : "Shop All",
-    description:
-      "Browse the full Digi Art’s Store collection. Filter by category, price and more.",
-    alternates: { canonical: "/products" },
-    robots: filtered ? { index: false, follow: true } : undefined,
-  };
-}
-
-export default async function ProductsPage({ searchParams = {} }) {
-  const limit = 16;
-  const sortBy = searchParams.sort || (searchParams.category ? "featured" : "name_asc");
-
-  const qs = new URLSearchParams({ limit: String(limit) });
-  for (const key of ["category", "q", "min", "max", "in_stock", "page"]) {
-    if (typeof searchParams[key] === "string" && searchParams[key]) qs.set(key, searchParams[key]);
-  }
-  if (sortBy !== "featured") qs.set("sort", sortBy);
-
-  const [result, categoriesResult] = await Promise.all([
-    getPublicResult(`/products?${qs}`),
-    getPublicResult("/categories"),
-  ]);
-  const offline = isCatalogUnavailable(result);
-  const demo = offline ? getDemoProducts(searchParams, limit, sortBy) : null;
-
-  const products = offline ? demo.products : result.data || [];
-  const total = offline ? demo.total : result.meta?.total || 0;
-  const totalPages = offline ? demo.pages : result.meta?.pages || 1;
-  const currentPage = offline ? demo.page : result.meta?.page || 1;
-  const categories = categoriesResult.data
-    ? categoriesResult.data.filter((c) => c.product_count > 0)
-    : DEMO_CATEGORIES;
-
-  const slug =
-    typeof searchParams.category === "string" ? searchParams.category : "";
-
-    const bannerImages = {
+const BANNER_IMAGES = {
   "ganesh-festival": "/images/inner-banner/2_result.webp",
   "diwali-festival": "/images/inner-banner/1_result.webp",
   "makar-sankranti": "/images/inner-banner/3_result.webp",
@@ -78,11 +39,81 @@ export default async function ProductsPage({ searchParams = {} }) {
   "bamboo-products": "/images/inner-banner/10_result.webp",
 };
 
-const bannerImage = bannerImages[slug] || "/images/inner-banner/1_result.webp";
+const str = (v) => (typeof v === "string" ? v : "");
 
-  const heading = slug
-    ? categories.find((c) => c.slug === slug)?.name || titleCase(slug)
-    : "Products";
+export async function generateMetadata({ searchParams = {} }) {
+  const slug = str(searchParams.category);
+  const filtered = ["min", "max", "sort", "q", "in_stock", "bestseller"].some((k) => searchParams[k]);
+  const base = { robots: filtered ? { index: false, follow: true } : undefined };
+
+  if (!slug) {
+    return {
+      ...base,
+      title: searchParams.bestseller === "1" ? "Best Sellers" : "Shop All",
+      description: "Browse the full Digi Art’s Store collection. Filter by category, price and more.",
+      alternates: { canonical: "/products" },
+    };
+  }
+
+  const { category, parent } = findCategory(await getCategoryTree(), slug);
+  const name = category?.name || titleCase(slug);
+  return {
+    ...base,
+    title: category?.meta_title || (parent ? `${name} – ${parent.name}` : name),
+    description:
+      category?.meta_description ||
+      category?.description ||
+      `Shop ${name}${parent ? ` from our ${parent.name} collection` : ""} at Digi Art’s Store.`,
+    alternates: { canonical: categoryHref(slug) },
+  };
+}
+
+// Top-level categories with products, each with its non-empty subcategories
+const filterCategories = (tree) =>
+  tree
+    .filter((c) => c.product_count > 0)
+    .map((c) => ({ ...c, children: (c.children || []).filter((s) => s.product_count > 0) }));
+
+export default async function ProductsPage({ searchParams = {} }) {
+  const limit = 16;
+  const sortBy = searchParams.sort || (searchParams.category ? "featured" : "name_asc");
+
+  const qs = new URLSearchParams({ limit: String(limit) });
+  for (const key of ["category", "q", "min", "max", "in_stock", "bestseller", "page"]) {
+    if (typeof searchParams[key] === "string" && searchParams[key]) qs.set(key, searchParams[key]);
+  }
+  if (sortBy !== "featured") qs.set("sort", sortBy);
+
+  const [result, tree] = await Promise.all([getPublicResult(`/products?${qs}`, 0), getCategoryTree()]);
+  const offline = isCatalogUnavailable(result);
+  const demo = offline ? getDemoProducts(searchParams, limit, sortBy) : null;
+
+  const products = offline ? demo.products : result.data || [];
+  const total = offline ? demo.total : result.meta?.total || 0;
+  const totalPages = offline ? demo.pages : result.meta?.pages || 1;
+  const currentPage = offline ? demo.page : result.meta?.page || 1;
+  const categories = tree ? filterCategories(tree) : DEMO_CATEGORIES;
+
+  const slug = str(searchParams.category);
+  const { category: current, parent } = findCategory(tree, slug);
+  const top = parent || current;
+  const bannerImage = BANNER_IMAGES[top?.slug || slug] || "/images/inner-banner/1_result.webp";
+
+  const heading = current?.name || (slug ? titleCase(slug) : searchParams.bestseller === "1" ? "Best Sellers" : "All Products");
+  const crumbs = [
+    { label: "Home", href: "/" },
+    { label: "Products", href: "/products" },
+    parent && { label: parent.name, href: categoryHref(parent.slug) },
+    slug && { label: heading },
+    !slug && searchParams.bestseller === "1" && { label: "Best Sellers" },
+  ].filter(Boolean);
+  if (crumbs.length === 2) crumbs[1] = { label: "Products" };
+
+  // Chips: a parent shows its subcategories; a subcategory shows its siblings
+  const chipParent = top && (top.children || []).some((c) => c.product_count > 0) ? top : null;
+  const chips = chipParent ? chipParent.children.filter((c) => c.product_count > 0) : [];
+
+  const exploreTiles = await getCategoryTiles(tree);
 
   return (
     <section className="collection position-relative">
@@ -105,7 +136,27 @@ const bannerImage = bannerImages[slug] || "/images/inner-banner/1_result.webp";
   </div>
 </div>
 
-      <div className="container py-4 py-md-5">
+      <div className="container collection__head">
+        <Breadcrumbs items={crumbs} />
+        <h1 className="collection__heading">{heading}</h1>
+        {current?.description && <p className="collection__intro">{current.description}</p>}
+        {chips.length > 0 && (
+          <nav className="subcats" aria-label={`${chipParent.name} categories`}>
+            <Link href={categoryHref(chipParent.slug)} className={`subcats__chip ${current?.slug === chipParent.slug ? "is-active" : ""}`}>
+              All {chipParent.name}
+              <span>{chipParent.product_count}</span>
+            </Link>
+            {chips.map((c) => (
+              <Link key={c.slug} href={categoryHref(c.slug)} className={`subcats__chip ${current?.slug === c.slug ? "is-active" : ""}`}>
+                {c.name}
+                <span>{c.product_count}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
+
+      <div className="container pb-4 pb-md-5 pt-3">
         <div className="row g-4">
           <div className="col-12 col-md-4 col-lg-3 flex-shrink-0">
             <Suspense fallback={null}>
@@ -136,7 +187,7 @@ const bannerImage = bannerImages[slug] || "/images/inner-banner/1_result.webp";
           </div>
         </div>
       </div>
-      <ExploreCategories items={(await getCategoryTiles()) || undefined} />
+      <ExploreCategories items={exploreTiles || undefined} />
     </section>
   );
 }

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { useRouter } from "next/navigation";
 import Logo from "./Logo";
-// import { NAV } from '@/data/site';
 import { useCart } from "./CartProvider";
 import {
   SearchIcon,
@@ -17,7 +16,21 @@ import {
 import { TEST_IDS } from "./testIds";
 import { Col, Row } from "react-bootstrap";
 
-export default function Header() {
+const categoryHref = (slug) => `/products?category=${encodeURIComponent(slug)}`;
+
+// Builds the Products menu from the category tree, honouring each category's "show in menu" switch
+function productMenu(categories) {
+  return (categories || [])
+    .filter((c) => c.show_in_menu !== false)
+    .map((c) => {
+      const children = (c.children || [])
+        .filter((s) => s.show_in_menu !== false)
+        .map((s) => ({ label: s.name, href: categoryHref(s.slug) }));
+      return { label: c.name, href: categoryHref(c.slug), children: children.length ? children : undefined };
+    });
+}
+
+export default function Header({ categories }) {
   const router = useRouter();
   const { count, setOpen } = useCart();
   const [mobile, setMobile] = useState(false);
@@ -25,138 +38,14 @@ export default function Header() {
   const [q, setQ] = useState("");
   const { isLoggedIn, openLogin } = useAuth();
 
+  const products = productMenu(categories);
   const NAV = [
-    {
-      label: "Home",
-      href: "/",
-    },
-    {
-      label: "Products",
-      href: "/products",
-      children: [
-        {
-          label: "Ganesh Festival",
-          href: "/products?category=ganesh-festival",
-          children: [
-            { label: "DIY Makhar", href: "/products?category=diy-makhar" },
-            { label: "Varkari Set", href: "/products?category=varkari-set" },
-            {
-              label: "Shivaji Maharaj Set",
-              href: "/products?category=shivaji-maharaj-set",
-            },
-            { label: "Other Set", href: "/products?category=other-set" },
-            {
-              label: "Ganesh Decoration",
-              href: "/products?category=ganesh-decoration",
-            },
-          ],
-        },
-        {
-          label: "Diwali Festival",
-          href: "/products?category=diwali-festival",
-          children: [
-            {
-              label: "Diwali Kandil",
-              href: "/products?category=diwali-kandil",
-            },
-            {
-              label: "T-light Decoration",
-              href: "/products?category=t-light-decoration",
-            },
-            {
-              label: "Paper Decoration",
-              href: "/products?category=paper-decoration",
-            },
-            {
-              label: "Diwali Gift Box",
-              href: "/products?category=diwali-gift-box",
-            },
-            {
-              label: "Rangoli Product",
-              href: "/products?category=rangoli-product",
-            },
-            {
-              label: "T-light Candles",
-              href: "/products?category=t-light-candles",
-            },
-
-          ],
-        },
-        {
-          label: "Makar Sankranti",
-          href: "/products?category=makar-sankranti",
-          children: [
-            {
-              label: "Kite Hanging Frill",
-              href: "/products?category=kite-hanging-frill",
-            },
-            {
-              label: "Kite Wall Set",
-              href: "/products?category=kite-wall-set",
-            },
-          ],
-        },
-        {
-          label: "Packaging Box",
-          href: "/products?category=packaging-box",
-          children: [
-            { label: "Cavity Box", href: "/products?category=cavity-box" },
-            { label: "Hamper Box", href: "/products?category=hamper-box" },
-            { label: "Bags", href: "/products?category=bags" },
-            { label: "Candle Box", href: "/products?category=candle-box" },
-            { label: "Premium Box", href: "/products?category=premium-box" },
-          ],
-        },
-        {
-          label: "Independence Day",
-          href: "/products?category=independence-day",
-        },
-        {
-          label: "Christmas Day",
-          href: "/products?category=christmas-day",
-        },
-        {
-          label: "Wax Candle",
-          href: "/products?category=wax-candle",
-        },
-        {
-          label: "Valentine Day",
-          href: "/products?category=valentine-day",
-        },
-        {
-          label: "Wall Hanging",
-          href: "/products?category=wall-hanging",
-        },
-        {
-          label: "Table Standee",
-          href: "/products?category=table-standee",
-        },
-        {
-          label: "Bamboo Products",
-          href: "/products?category=bamboo-products",
-        },
-      ],
-    },
-    {
-      label: "Best Sellers",
-      href: "/products?bestseller=1",
-    },
-    // {
-    //   label: "About Us",
-    //   href: "/about",
-    // },
-    {
-      label: "Blogs",
-      href: "/blog",
-    },
-    {
-      label: "Bulk Order",
-      href: "/bulk-order",
-    },
-    {
-      label: "Contact",
-      href: "/contact",
-    },
+    { label: "Home", href: "/" },
+    { label: "Products", href: "/products", children: products.length ? products : undefined },
+    { label: "Best Sellers", href: "/products?bestseller=1" },
+    { label: "Blogs", href: "/blog" },
+    { label: "Bulk Order", href: "/bulk-order" },
+    { label: "Contact", href: "/contact" },
   ];
 
   useEffect(() => {
@@ -226,57 +115,45 @@ export default function Header() {
               {n.children && (
                 <div className="nav__sub">
                   <Row className="justify-content-around">
-                    {n.children.slice(0, 4).map((c) => (
-                      <Col lg={2} key={c.label}>
+                    {n.children.filter((c) => c.children).map((c) => (
+                      <Col lg={2} key={c.href}>
                         <Link
                           href={c.href}
-                          data-testid={TEST_IDS.headerNavigation(
-                            "desktop",
-                            c.href,
-                          )}
+                          data-testid={TEST_IDS.headerNavigation("desktop", c.href)}
                           className="nav-link-main"
                         >
                           {c.label}
-                          {c.children && <ChevronDown />}
                         </Link>
-
-                        {c.children && (
-                          <ul className="nav__sub--nested p-0">
-                            {c.children.map((sub) => (
-                              <li key={sub.label}>
-                                <Link
-                                  href={sub.href}
-                                  data-testid={TEST_IDS.headerNavigation(
-                                    "desktop",
-                                    sub.href,
-                                  )}
-                                  className="fw-normal"
-                                >
-                                  {sub.label}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                        <ul className="nav__sub--nested p-0">
+                          {c.children.map((sub) => (
+                            <li key={sub.href}>
+                              <Link
+                                href={sub.href}
+                                data-testid={TEST_IDS.headerNavigation("desktop", sub.href)}
+                                className="fw-normal"
+                              >
+                                {sub.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
                       </Col>
                     ))}
-                    <Col lg={2}>
-                      {n.children.slice(4).map((c) => (
-                        <div key={c.label}>
-                          <Link
-                            href={c.href}
-                            data-testid={TEST_IDS.headerNavigation(
-                              "desktop",
-                              c.href,
-                            )}
-                            className="nav-link-main"
-                          >
-                            {c.label}
-                            {c.children && <ChevronDown />}
-                          </Link>
-                        </div>
-                      ))}
-                    </Col>
+                    {n.children.some((c) => !c.children) && (
+                      <Col lg={2}>
+                        {n.children.filter((c) => !c.children).map((c) => (
+                          <div key={c.href}>
+                            <Link
+                              href={c.href}
+                              data-testid={TEST_IDS.headerNavigation("desktop", c.href)}
+                              className="nav-link-main"
+                            >
+                              {c.label}
+                            </Link>
+                          </div>
+                        ))}
+                      </Col>
+                    )}
                   </Row>
                 </div>
               )}
@@ -366,22 +243,39 @@ export default function Header() {
                   <ChevronDown />
                 </summary>
                 <ul>
-                  {[
-                    { label: `All ${n.label}`, href: n.href },
-                    ...n.children,
-                  ].map((c) => (
-                    <li key={c.label}>
-                      <Link
-                        href={c.href}
-                        onClick={() => setMobile(false)}
-                        tabIndex={mobile ? 0 : -1}
-                        data-testid={TEST_IDS.headerNavigation(
-                          "mobile",
-                          c.href,
-                        )}
-                      >
-                        {c.label}
-                      </Link>
+                  {[{ label: `All ${n.label}`, href: n.href }, ...n.children].map((c) => (
+                    <li key={c.href}>
+                      {c.children ? (
+                        <details className="mnav__group">
+                          <summary tabIndex={mobile ? 0 : -1}>
+                            {c.label}
+                            <ChevronDown />
+                          </summary>
+                          <ul>
+                            {[{ label: `All ${c.label}`, href: c.href }, ...c.children].map((sub) => (
+                              <li key={sub.href}>
+                                <Link
+                                  href={sub.href}
+                                  onClick={() => setMobile(false)}
+                                  tabIndex={mobile ? 0 : -1}
+                                  data-testid={TEST_IDS.headerNavigation("mobile", sub.href)}
+                                >
+                                  {sub.label}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      ) : (
+                        <Link
+                          href={c.href}
+                          onClick={() => setMobile(false)}
+                          tabIndex={mobile ? 0 : -1}
+                          data-testid={TEST_IDS.headerNavigation("mobile", c.href)}
+                        >
+                          {c.label}
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>

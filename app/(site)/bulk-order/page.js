@@ -8,7 +8,7 @@ import {
 import BulkOrderForm from './BulkOrderForm';
 
 export const metadata = {
-  title: 'Bulk Order Enquiry | Digi Art’s Store',
+  title: 'Bulk Order Enquiry',
   description: 'Send your bulk order enquiry to Digi Art’s Store.',
 };
 

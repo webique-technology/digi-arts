@@ -2998,6 +2998,127 @@
       color: #fff;
     }
   }
+
+  &__group {
+    display: contents;
+
+    &.is-open {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.45rem;
+      flex-basis: 100%;
+    }
+  }
+
+  &__subs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.15rem 0 0.25rem 0.75rem;
+    border-left: 2px solid v.$color-border;
+
+    button {
+      padding: 3px 10px;
+      font-size: 0.8rem;
+    }
+  }
+}
+
+.collection__head {
+  padding-top: 1.25rem;
+}
+
+.collection__heading {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+}
+
+.collection__intro {
+  max-width: 720px;
+  margin: 0.4rem 0 0;
+  color: v.$color-text-muted;
+  font-size: 0.95rem;
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: v.$color-text-muted;
+  font-size: 0.82rem;
+
+  li + li::before {
+    content: "/";
+    margin: 0 0.45rem;
+    opacity: 0.6;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: v.$color-primary;
+      text-decoration: underline;
+    }
+  }
+
+  [aria-current] {
+    color: v.$color-text;
+    font-weight: 600;
+  }
+}
+
+.subcats {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-bottom: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &__chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid v.$color-border;
+    border-radius: 999px;
+    background: #fff;
+    color: v.$color-text;
+    font-size: 0.88rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 0.15s, background-color 0.15s;
+
+    span {
+      color: v.$color-text-muted;
+      font-size: 0.75rem;
+    }
+
+    &:hover {
+      border-color: v.$color-primary;
+    }
+
+    &.is-active {
+      border-color: v.$color-primary;
+      background: v.$color-primary;
+      color: #fff;
+
+      span {
+        color: rgba(255, 255, 255, 0.85);
+      }
+    }
+  }
 }
 
 .fprice {

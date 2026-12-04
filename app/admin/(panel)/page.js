@@ -24,6 +24,7 @@ export default function Dashboard() {
   };
 
   const [s, setS] = useState(defaultStats);
+  const [bulkNew, setBulkNew] = useState(null);
 
   useEffect(() => {
     adminFetch("/admin/stats")
@@ -34,6 +35,9 @@ export default function Dashboard() {
         // Silently keep defaultStats when offline
         console.warn("Using offline catalog stats:", err?.message);
       });
+    adminFetch("/admin/bulk-enquiries?status=new&limit=1")
+      .then((r) => setBulkNew(r?.meta?.counts?.new ?? 0))
+      .catch(() => {});
   }, []);
 
   const Card = ({ title, n, href, tone }) => (
@@ -56,6 +60,12 @@ export default function Dashboard() {
             tone={s?.orders_new ? "alert" : ""}
           />
           <Card title="Total orders" n={s?.orders_total} href="/admin/orders" />
+          <Card
+            title="New bulk enquiries"
+            n={bulkNew ?? "–"}
+            href="/admin/bulk-enquiries"
+            tone={bulkNew ? "alert" : ""}
+          />
           <Card
             title="Unread messages"
             n={s?.messages_unread}

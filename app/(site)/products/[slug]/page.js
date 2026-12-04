@@ -1,12 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { stripHtml, truncate, finalPrice, isOnSale, SITE } from "@/lib/utils";
 import ProductGallery from "@/components/ProductGallery";
 import ProductCard from "@/components/ProductCard";
-import ExploreCategories from "@/components/ExploreCategories";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import JsonLd from "@/components/JsonLd";
 import { getPublicResult, imageUrl } from "@/lib/api";
-import { DEMO_PRODUCTS, isCatalogUnavailable } from "@/lib/catalog";
+import { DEMO_PRODUCTS, categoryHref, isCatalogUnavailable } from "@/lib/catalog";
 import MessagePopup from "@/components/MessagePopup";
 // import ProductBuyBoxSticky from "@/components/ProductBuyBoxSticky";
 import ProductBuyBox from "@/components/ProductBuyBox";
@@ -120,6 +119,7 @@ export default async function ProductPage({ params }) {
     image: productImages.map((i) => `${SITE || ""}${i.image_path}`),
     description: stripHtml(p.description || ""),
     sku: String(p.id),
+    ...(categoryName && { category: [categoryName, p.subcategory_name].filter(Boolean).join(" > ") }),
     offers: {
       "@type": "Offer",
       url,
@@ -151,28 +151,16 @@ export default async function ProductPage({ params }) {
             />
           )}
 
-          {/* Breadcrumbs */}
-          <nav
-            className="detail-breadcrumb mb-5 py-2 text-muted small"
-            aria-label="Breadcrumb"
-          >
-            <Link href="/" className="text-decoration-none text-muted">
-              Home
-            </Link>
-            <span className="mx-1">/</span>
-            <Link href="/products" className="text-decoration-none text-muted">
-              Packaging & Wraps
-            </Link>
-            <span className="mx-1">/</span>
-            <Link
-              href={p.category_slug ? `/products?category=${p.category_slug}` : "/products"}
-              className="text-decoration-none text-muted"
-            >
-              {categoryName}
-            </Link>
-            <span className="mx-1">/</span>
-            <span className="text-dark fw-semibold">{title}</span>
-          </nav>
+          <Breadcrumbs
+            className="detail-breadcrumb mb-4 py-2"
+            items={[
+              { label: "Home", href: "/" },
+              { label: "Products", href: "/products" },
+              categoryName && { label: categoryName, href: p.category_slug ? categoryHref(p.category_slug) : "/products" },
+              p.subcategory_name && { label: p.subcategory_name, href: categoryHref(p.subcategory_slug) },
+              { label: title },
+            ]}
+          />
 
           {/* 3-Column Product Showcase */}
           <article className="row g-4 align-items-start">

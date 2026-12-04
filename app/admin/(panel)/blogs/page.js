@@ -88,7 +88,7 @@ export default function AdminBlogs() {
         <table className="table">
           <thead>
             <tr>
-              <th>Cover</th>
+              <th className="table__media">Cover</th>
               <th>Title</th>
               <th>Category</th>
               <th>Author</th>
@@ -111,11 +111,11 @@ export default function AdminBlogs() {
                 const s = statusOf(r);
                 return (
                   <tr key={r.id}>
-                    <td>
+                    <td className="table__media">
                       {r.cover_image ? <img className="table__thumb" src={smallImage(r.cover_image, r.cover_image_variants)} alt="" /> : <div className="table__thumb" />}
                     </td>
                     <td>
-                      <Link className="table__link" href={`/admin/blogs/${r.id}`}>
+                      <Link className="table__link" href={`/admin/blogs/${r.id}`} data-row-open>
                         {r.title}
                       </Link>
                       {r.tag && <div className="field__hint" style={{ marginTop: 2 }}>{r.tag}</div>}
