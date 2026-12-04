@@ -57,7 +57,7 @@ export default function AdminOrders() {
                   <td>{o.items_count}</td><td>{formatPrice(o.total)}</td>
                   <td><select className={`status status--${o.status}`} value={o.status} onChange={(e) => change(o.id, e.target.value)} disabled={o.status === 'cancelled'} aria-label="Order status">
                     {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></td>
-                  <td><button className="btn btn--sm btn--outline" onClick={() => open(o.id)}>View</button></td>
+                  <td><button className="btn btn--sm btn--outline" onClick={() => open(o.id)} data-row-open>View</button></td>
                 </tr>))}
           </tbody>
         </table>

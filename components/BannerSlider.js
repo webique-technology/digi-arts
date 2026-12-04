@@ -93,59 +93,74 @@ export default function BannerSlider({ banners = [] }) {
           }
           className="hero__swiper"
         >
-          {bannerList.map((b, idx) => (
-            <SwiperSlide key={b.id || idx} className="hero__slides">
-              {/* Full-width background image */}
-              {b.image_desktop ? (
-                <picture className="hero__picture">
-                  {b.image_mobile && (
-                    <source
-                      media="(max-width: 767px)"
-                      srcSet={srcSet(b.image_mobile_variants) || imageUrl(b.image_mobile)}
-                      sizes="100vw"
+          {bannerList.map((b, idx) => {
+            const showText = b.show_text !== false;
+            const alt = b.alt_text || b.title || "Banner";
+            return (
+              <SwiperSlide
+                key={b.id || idx}
+                className={`hero__slides${showText ? "" : " hero__slides--plain"}`}
+              >
+                {/* Full-width background image */}
+                {b.image_desktop ? (
+                  <picture className="hero__picture">
+                    {b.image_mobile && (
+                      <source
+                        media="(max-width: 767px)"
+                        srcSet={srcSet(b.image_mobile_variants) || imageUrl(b.image_mobile)}
+                        sizes="100vw"
+                      />
+                    )}
+                    {/* Fixed-height cover crop: the drawn image can be wider than the screen */}
+                    <ResponsiveImage
+                      className="hero__bg"
+                      src={b.image_desktop}
+                      variants={b.image_desktop_variants}
+                      sizes="(max-width: 768px) max(100vw, 1100px), max(100vw, 1650px)"
+                      alt={alt}
+                      loading={idx === 0 ? "eager" : "lazy"}
                     />
-                  )}
-                  {/* Fixed-height cover crop: the drawn image can be wider than the screen */}
-                  <ResponsiveImage
-                    className="hero__bg"
-                    src={b.image_desktop}
-                    variants={b.image_desktop_variants}
-                    sizes="(max-width: 768px) max(100vw, 1100px), max(100vw, 1650px)"
-                    alt={b.title || "Banner"}
-                    loading={idx === 0 ? "eager" : "lazy"}
-                  />
-                </picture>
-              ) : (
-                <div className="hero__ph" />
-              )}
+                  </picture>
+                ) : (
+                  <div className="hero__ph" />
+                )}
 
-              {/* Text content bounded by Bootstrap container */}
-              <div className="container position-relative h-100 d-flex align-items-center">
-                <div className="hero__content">
-                  <div className="hero__copy">
-                    {b.title && (
-                      <h1 className="hero__heading display-3 fw-bold">
-                        {b.title}
-                      </h1>
-                    )}
-                    {b.subtitle && (
-                      <p className="hero__description lead">{b.subtitle}</p>
-                    )}
-                    <Link
-                      className="hero__cta btn btn-dark px-4 py-2 rounded-pill fw-semibold"
-                      href={b.link_url || "/products"}
-                      data-testid={TEST_IDS.homeHeroShop}
-                    >
-                      Explore Collection
-                      <span className="hero__cta-icon ms-2" aria-hidden="true">
-                       <MdArrowOutward />
-                      </span>
-                    </Link>
+                {showText ? (
+                  <div className="container position-relative h-100 d-flex align-items-center">
+                    <div className="hero__content">
+                      <div className="hero__copy">
+                        {b.title && (
+                          <h1 className="hero__heading display-3 fw-bold">
+                            {b.title}
+                          </h1>
+                        )}
+                        {b.subtitle && (
+                          <p className="hero__description lead">{b.subtitle}</p>
+                        )}
+                        <Link
+                          className="hero__cta btn btn-dark px-4 py-2 rounded-pill fw-semibold"
+                          href={b.link_url || "/products"}
+                          data-testid={TEST_IDS.homeHeroShop}
+                        >
+                          {b.cta_label || "Explore Collection"}
+                          <span className="hero__cta-icon ms-2" aria-hidden="true">
+                            <MdArrowOutward />
+                          </span>
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </SwiperSlide>
-          ))}
+                ) : (
+                  <Link
+                    className="hero__link"
+                    href={b.link_url || "/products"}
+                    aria-label={alt}
+                    data-testid={TEST_IDS.homeHeroShop}
+                  />
+                )}
+              </SwiperSlide>
+            );
+          })}
         </Swiper>
 
         {bannerList.length > 1 && (

@@ -25,6 +25,7 @@ export default function ProductForm({ product }) {
   const [f, setF] = useState({
     title: product?.title || "",
     category_id: product?.category_id ? String(product.category_id) : "",
+    subcategory_id: product?.subcategory_id ? String(product.subcategory_id) : "",
     price: product?.price ?? "",
     sale_price: product?.sale_price ?? "",
     stock: product?.stock ?? 0,
@@ -63,6 +64,10 @@ export default function ProductForm({ product }) {
       .then((r) => setCats(r.data || []))
       .catch(onError);
   }, [onError]);
+  const topCats = cats.filter((c) => !c.parent_id);
+  const subCats = cats.filter((c) => f.category_id && String(c.parent_id) === f.category_id);
+  const pickCategory = (e) => setF((s) => ({ ...s, category_id: e.target.value, subcategory_id: "" }));
+
   const set = (k) => (e) => {
     const value = e.target.value;
     if (k === "meta_title" || k === "meta_description") {
@@ -83,6 +88,8 @@ export default function ProductForm({ product }) {
   const validate = () => {
     const e = {};
     if (!f.title.trim()) e.title = "Title is required";
+    if (!f.category_id) e.category_id = "Choose a category";
+    else if (subCats.length && !f.subcategory_id) e.subcategory_id = "Choose a subcategory";
     if (f.price === "" || Number(f.price) < 0) e.price = "Enter a valid price";
     if (f.sale_price !== "" && Number(f.sale_price) >= Number(f.price))
       e.sale_price = "Sale price must be lower than price";
@@ -168,15 +175,38 @@ export default function ProductForm({ product }) {
           <Err k="title" />
         </div>
         <div className="field">
-          <label htmlFor="cat">Category</label>
-          <select id="cat" value={f.category_id} onChange={set("category_id")}>
-            <option value="">— None —</option>
-            {cats.map((c) => (
+          <label htmlFor="cat">Category *</label>
+          <select id="cat" value={f.category_id} onChange={pickCategory} aria-invalid={!!errors.category_id}>
+            <option value="">— Choose —</option>
+            {topCats.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
+                {Number(c.status) ? "" : " (inactive)"}
               </option>
             ))}
           </select>
+          <Err k="category_id" />
+        </div>
+        <div className="field">
+          <label htmlFor="subcat">Subcategory{subCats.length ? " *" : ""}</label>
+          <select
+            id="subcat"
+            value={f.subcategory_id}
+            onChange={set("subcategory_id")}
+            disabled={!subCats.length}
+            aria-invalid={!!errors.subcategory_id}
+          >
+            <option value="">
+              {!f.category_id ? "Choose a category first" : subCats.length ? "— Choose —" : "No subcategories"}
+            </option>
+            {subCats.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+                {Number(c.status) ? "" : " (inactive)"}
+              </option>
+            ))}
+          </select>
+          <Err k="subcategory_id" />
         </div>
         <div className="field">
           <label htmlFor="status">Status</label>

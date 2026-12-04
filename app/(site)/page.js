@@ -6,12 +6,12 @@ import {
   CollectionTiles,
   CustomOrders,
   BestSellers,
-  InstagramRow,
   SplitBanner,
   CollectionCards,
   Story,
   Features,
 } from "@/components/home/Sections";
+import TrendingVideos from "@/components/home/TrendingVideos";
 import { getPublic } from "@/lib/api";
 import { getCategoryTiles } from "@/lib/catalog";
 import Testimonials from "@/components/Testimonials";
@@ -26,12 +26,12 @@ export const revalidate = 15;
 export const metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
-  const [b, best, smallBags, categoryTiles, blogPosts] = await Promise.all([
+  const [b, best, categoryTiles, blogPosts, v] = await Promise.all([
     getPublic("/banners"),
     getPublic("/products?bestseller=1&limit=6"), // Increased limit to 6 for the 6 cards
-    getPublic("/products?category=small-bags&limit=4"),
     getCategoryTiles(),
     getBlogs(15),
+    getPublic("/videos"),
   ]);
 
   // Safely extract JSON array whether it is a direct array or { products: [...] }
@@ -43,13 +43,9 @@ export default async function Home() {
   let products = best?.data?.length ? best.data : fallbackProducts;
 
   const banners = b?.data || [];
-  const smallBagsProducts = Array.isArray(smallBags)
-    ? smallBags
-    : Array.isArray(smallBags?.data)
-      ? smallBags.data
-      : Array.isArray(smallBags?.data?.data)
-        ? smallBags.data.data
-        : [];
+  const bannersFor = (placement) =>
+    banners.filter((x) => (x.placement || "hero") === placement);
+  const videos = v?.data || [];
 
   return (
     <>
@@ -57,17 +53,20 @@ export default async function Home() {
         Digi Art's - Handcrafted Bags, Accessories, and Home Decor
       </h1>
 
-      <BannerSlider banners={banners} />
+      <BannerSlider banners={bannersFor("hero")} />
       <ShopByCategory items={categoryTiles || undefined} />
-      <FestivalCollections />
+      <FestivalCollections banners={bannersFor("promo")} />
       <FeaturedProducts products={products} />
       {/* <CollectionTiles /> */}
 
       {/* Passing products (will fall back to demoProduct.json if API is empty) */}
-      <BestSellers products={products} />
+      <BestSellers
+        products={products}
+        banners={bannersFor("bestseller_side")}
+      />
 
       {/* <CustomOrders /> */}
-      <InstagramRow />
+      <TrendingVideos videos={videos} />
       {/* <SplitBanner /> */}
       {/* <CollectionCards /> */}
       {/* <Story /> */}

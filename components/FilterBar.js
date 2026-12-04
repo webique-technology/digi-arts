@@ -183,16 +183,34 @@ export default function FilterBar({ categories = [], total }) {
             >
               All
             </button>
-            {categories.map((c) => (
-              <button
-                type="button"
-                key={c.id || c.slug}
-                className={category === c.slug ? "is-active" : ""}
-                onClick={() => push({ category: c.slug })}
-              >
-                {c.name}
-              </button>
-            ))}
+            {categories.map((c) => {
+              const open = category === c.slug || (c.children || []).some((s) => s.slug === category);
+              return (
+                <div key={c.id || c.slug} className={`fcats__group ${open && c.children?.length ? "is-open" : ""}`}>
+                  <button
+                    type="button"
+                    className={category === c.slug ? "is-active" : ""}
+                    onClick={() => push({ category: c.slug })}
+                  >
+                    {c.name}
+                  </button>
+                  {open && c.children?.length > 0 && (
+                    <div className="fcats__subs">
+                      {c.children.map((s) => (
+                        <button
+                          type="button"
+                          key={s.id || s.slug}
+                          className={category === s.slug ? "is-active" : ""}
+                          onClick={() => push({ category: s.slug })}
+                        >
+                          {s.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 

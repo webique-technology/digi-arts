@@ -8,8 +8,10 @@ import { WhatsappIcon } from "@/components/Icons";
 import { SITE } from "@/lib/utils";
 import { SITE_INFO } from "@/data/site";
 import AuthProvider from "@/components/AuthProvider";
+import { getCategoryTree } from "@/lib/catalog";
 
-export default function SiteLayout({ children }) {
+export default async function SiteLayout({ children }) {
+  const categories = await getCategoryTree();
   return (
     <CartProvider>
       <AuthProvider>
@@ -22,7 +24,7 @@ export default function SiteLayout({ children }) {
           }}
         />
         <div className="announcement">{SITE_INFO.announcement}</div>
-        <Header />
+        <Header categories={categories} />
         <main>{children}</main>
         <Footer />
         <CartDrawer />

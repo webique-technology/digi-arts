@@ -380,10 +380,45 @@
     display: none;
   }
 
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   ul a {
     display: block;
     padding: 0.6rem 0 0.6rem 1rem;
     color: #555;
+  }
+
+  // A category with subcategories inside the Products group
+  &__group {
+    > summary {
+      padding: 0.6rem 0 0.6rem 1rem;
+      border-bottom: 0;
+      color: #555;
+      font-size: inherit;
+      text-transform: none;
+
+      svg {
+        transition: transform 0.2s;
+      }
+    }
+
+    &[open] > summary {
+      color: v.$color-text;
+      font-weight: 600;
+
+      svg {
+        transform: rotate(180deg);
+      }
+    }
+
+    ul a {
+      padding-left: 2rem;
+      font-size: 0.92rem;
+    }
   }
 }
 
