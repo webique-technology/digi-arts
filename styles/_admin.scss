@@ -415,7 +415,7 @@ $admin-heading: var(--font-admin-heading, #{v.$font-heading}), serif;
 .panel {
   background: #fff;
   border: 1px solid v.$color-border;
-  border-radius: v.$radius;
+  border-radius: 14px;
   padding: clamp(1rem, 2.5vw, 1.5rem);
 
   &__head {
@@ -671,9 +671,7 @@ $admin-heading: var(--font-admin-heading, #{v.$font-heading}), serif;
 
   @include m.down(v.$bp-md) {
     align-items: flex-start;
-    margin: 0 -1rem 1rem;
     padding: 1rem;
-    border-radius: 0;
   }
 }
 
@@ -1451,10 +1449,7 @@ $admin-heading: var(--font-admin-heading, #{v.$font-heading}), serif;
   }
 
   .panel {
-    margin: 0 -1rem;
     padding: 1rem;
-    border-width: 1px 0;
-    border-radius: 0;
   }
 
   .panel + .panel,
@@ -1985,6 +1980,7 @@ $bestat: (
 
   @include m.down(v.$bp-md) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.65rem;
   }
 
@@ -1995,6 +1991,7 @@ $bestat: (
 }
 
 .becard {
+  min-width: 0;
   padding: 0.85rem;
   border: 1px solid v.$color-border;
   border-radius: 12px;
@@ -2620,6 +2617,10 @@ $bestat: (
 }
 
 .annset {
+  &__head {
+    flex-wrap: wrap;
+  }
+
   &__head > div {
     flex: 1;
     min-width: 0;
@@ -2674,6 +2675,14 @@ $bestat: (
     input:focus-visible + span {
       outline: 2px solid v.$color-primary;
       outline-offset: 2px;
+    }
+  }
+
+  @include m.down(v.$bp-md) {
+    &__switch {
+      order: 3;
+      flex-basis: calc(100% - 38px - 0.85rem);
+      margin-left: calc(38px + 0.85rem);
     }
   }
 
