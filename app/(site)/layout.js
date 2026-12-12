@@ -9,6 +9,7 @@ import { SITE } from "@/lib/utils";
 import { SITE_INFO } from "@/data/site";
 import AuthProvider from "@/components/AuthProvider";
 import { getCategoryTree } from "@/lib/catalog";
+import AnnouncementBar from "@/components/AnnouncementBar";
 
 export default async function SiteLayout({ children }) {
   const categories = await getCategoryTree();
@@ -23,7 +24,7 @@ export default async function SiteLayout({ children }) {
             url: SITE,
           }}
         />
-        <div className="announcement">{SITE_INFO.announcement}</div>
+        <AnnouncementBar />
         <Header categories={categories} />
         <main>{children}</main>
         <Footer />

@@ -17,6 +17,7 @@ The browser always calls `/api/*` on the Next.js domain; `next.config.js` proxie
 | POST | `/api/coupons/validate` | JSON `{code, subtotal}` -> `{code, discount, label}`; 422 with `data:{coupon:"reason"}` when it can't be used |
 | POST | `/api/contact` | `name, phone?, email?, message` (phone or email required) |
 | POST | `/api/newsletter` | `email` |
+| GET | `/api/settings/announcement` | `{enabled, message, link, link_text}` for the top bar |
 
 ## Customer (`customer_token` cookie)
 | Method | Path | Notes |
@@ -52,6 +53,7 @@ The browser always calls `/api/*` on the Next.js domain; `next.config.js` proxie
 | GET/PATCH | `/api/admin/orders/{id}` | detail with items / `{status}` (`new,confirmed,shipped,delivered,cancelled`) |
 | GET | `/api/admin/messages` | contact messages |
 | PATCH/DELETE | `/api/admin/messages/{id}` | `{is_read}` / delete |
+| GET / PUT | `/api/admin/settings/announcement` | JSON `{enabled, message (max 120), link (/path or http(s) URL), link_text (max 30)}`; 422 with field errors |
 | GET | `/api/admin/subscribers` | newsletter subscribers |
 | DELETE | `/api/admin/subscribers/{id}` | remove subscriber |
 

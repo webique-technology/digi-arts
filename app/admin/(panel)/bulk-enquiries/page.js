@@ -1,14 +1,32 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { FiMail, FiMessageCircle, FiPhone, FiTrash2, FiX } from 'react-icons/fi';
+import { FiCheckCircle, FiChevronRight, FiFileText, FiMail, FiMessageCircle, FiMoreHorizontal, FiPackage, FiMapPin, FiPhone, FiPhoneCall, FiStar, FiTrash2, FiX, FiXCircle } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { useAdmin } from '@/components/admin/AdminProvider';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 
-const STATUSES = ['new', 'contacted', 'quoted', 'won', 'lost'];
-const TABS = [['', 'All'], ...STATUSES.map((s) => [s, s[0].toUpperCase() + s.slice(1)])];
+const STATUS = {
+  new: { label: 'New', Icon: FiStar },
+  contacted: { label: 'Contacted', Icon: FiPhoneCall },
+  quoted: { label: 'Quoted', Icon: FiFileText },
+  won: { label: 'Won', Icon: FiCheckCircle },
+  lost: { label: 'Lost', Icon: FiXCircle },
+};
+const STATUSES = Object.keys(STATUS);
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+const fmtDay = (d) => {
+  const date = new Date(d);
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+};
+const fmtTime = (d) => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+const place = (r) => [r.city, r.state].filter(Boolean).join(', ');
 const stop = (e) => e.stopPropagation();
+
+function StatusIcon({ status }) {
+  const { label, Icon } = STATUS[status] || STATUS.new;
+  return <span className={`bestat bestat--${status}`} title={label} role="img" aria-label={label}><Icon aria-hidden="true" /></span>;
+}
 
 export default function AdminBulkEnquiries() {
   const { toast, onError } = useAdmin();
@@ -22,6 +40,7 @@ export default function AdminBulkEnquiries() {
   const [saving, setSaving] = useState(false);
   const [del, setDel] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [menu, setMenu] = useState(null);
 
   const load = useCallback(async () => {
     setSt((s) => ({ ...s, loading: true }));
@@ -39,7 +58,17 @@ export default function AdminBulkEnquiries() {
     return () => window.removeEventListener('keydown', onKey);
   }, [detail, del]);
 
+  useEffect(() => {
+    if (!menu) return undefined;
+    const close = () => setMenu(null);
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('click', close, true);
+    window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('click', close, true); window.removeEventListener('keydown', onKey); };
+  }, [menu]);
+
   const open = async (id) => {
+    setMenu(null);
     try {
       const d = (await adminFetch(`/admin/bulk-enquiries/${id}`)).data;
       setDetail(d); setNotes(d.admin_notes || '');
@@ -71,6 +100,8 @@ export default function AdminBulkEnquiries() {
   };
 
   const counts = st.meta.counts || {};
+  const empty = st.loading ? 'Loading…' : !st.rows.length ? (query || status ? 'No enquiries match.' : 'No bulk enquiries yet.') : null;
+  const wa = (r) => `https://wa.me/91${r.phone}`;
 
   return (
     <div className="panel">
@@ -80,33 +111,79 @@ export default function AdminBulkEnquiries() {
           <button className="btn btn--sm">Search</button>
         </form>
       </div>
-      <div className="tabs" role="tablist">{TABS.map(([v, l]) => {
-        const n = counts[v || 'all'];
-        return <button key={v} role="tab" aria-selected={status === v} className={status === v ? 'is-active' : ''} onClick={() => { setStatus(v); setPage(1); }}>{l}{n ? ` (${n})` : ''}</button>;
-      })}</div>
-      <div className="table-wrap">
-        <table className="table bulkenq">
-          <thead><tr><th>Customer</th><th>Date</th><th>Phone</th><th>Product</th><th>Qty</th><th>Location</th><th>Status</th><th /></tr></thead>
-          <tbody>
-            {st.loading ? <tr><td colSpan={8}>Loading…</td></tr> : !st.rows.length ? <tr><td colSpan={8}>{query || status ? 'No enquiries match.' : 'No bulk enquiries yet.'}</td></tr>
-              : st.rows.map((r) => (
-                <tr key={r.id} className="bulkenq__row" onClick={() => open(r.id)}>
-                  <td><strong>{r.name}</strong>{r.business_name && <><br /><small>{r.business_name}</small></>}</td>
-                  <td>{fmtDate(r.created_at)}</td>
-                  <td><a href={`tel:+91${r.phone}`} onClick={stop}>+91 {r.phone}</a></td>
-                  <td>{r.product_title || <small>General</small>}</td>
-                  <td>{r.quantity}</td>
-                  <td><span className="bulkenq__loc">{[r.city, r.state].filter(Boolean).join(', ')}</span></td>
-                  <td onClick={stop}><select className={`status status--${r.status}`} value={r.status} onChange={(e) => change(r.id, e.target.value)} aria-label="Enquiry status">
-                    {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></td>
-                  <td onClick={stop}><span className="bulkenq__actions">
-                    <button className="btn btn--sm btn--outline" onClick={() => open(r.id)}>View</button>
-                    <button className="iconbtn iconbtn--danger" onClick={() => setDel(r)} aria-label={`Delete enquiry from ${r.name}`} title="Delete"><FiTrash2 aria-hidden="true" /></button>
-                  </span></td>
-                </tr>))}
-          </tbody>
-        </table>
+
+      <div className="bechips" role="tablist">
+        {[['', 'All'], ...STATUSES.map((s) => [s, STATUS[s].label])].map(([v, l]) => {
+          const n = counts[v || 'all'];
+          const Icon = v && STATUS[v].Icon;
+          return (
+            <button key={v} role="tab" aria-selected={status === v} className={status === v ? 'is-active' : ''} onClick={() => { setStatus(v); setPage(1); }}>
+              {Icon && <Icon className={`bechips__icon bechips__icon--${v}`} aria-hidden="true" />}{l}{n ? <span className="bechips__n">{n}</span> : null}
+            </button>
+          );
+        })}
       </div>
+
+      <table className="table bulkenq">
+        <thead><tr><th className="bulkenq__st"><span className="sr-only">Status</span></th><th>Customer</th><th>Enquiry</th><th>Location</th><th>Received</th><th className="bulkenq__act"><span className="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          {empty ? <tr><td colSpan={6}>{empty}</td></tr> : st.rows.map((r) => (
+            <tr key={r.id} className="bulkenq__row" onClick={() => open(r.id)}>
+              <td className="bulkenq__st"><StatusIcon status={r.status} /></td>
+              <td>
+                <button className="bulkenq__name" data-row-open onClick={(e) => { stop(e); open(r.id); }}>{r.name}</button>
+                {r.business_name && <small className="bulkenq__sub">{r.business_name}</small>}
+              </td>
+              <td>
+                <span className="bulkenq__one" title={r.product_title || 'General enquiry'}>{r.product_title || 'General enquiry'}</span>
+                <small className="bulkenq__sub">{r.quantity} pcs</small>
+              </td>
+              <td><span className="bulkenq__one" title={place(r)}>{place(r)}</span></td>
+              <td>{fmtDay(r.created_at)}<small className="bulkenq__sub">{fmtTime(r.created_at)}</small></td>
+              <td className="bulkenq__act" onClick={stop}>
+                <span className="bulkenq__actions">
+                  <a className="iconbtn bulkenq__wa" href={wa(r)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.name}`} title="WhatsApp"><FiMessageCircle aria-hidden="true" /></a>
+                  <span className="bemenu">
+                    <button className="iconbtn" aria-label={`More actions for ${r.name}`} aria-haspopup="menu" aria-expanded={menu === r.id} onClick={(e) => { stop(e); setMenu(menu === r.id ? null : r.id); }}><FiMoreHorizontal aria-hidden="true" /></button>
+                    {menu === r.id && (
+                      <span className="bemenu__list" role="menu">
+                        <a role="menuitem" href={`tel:+91${r.phone}`}><FiPhone aria-hidden="true" /> Call +91 {r.phone}</a>
+                        {r.email && <a role="menuitem" href={`mailto:${r.email}`}><FiMail aria-hidden="true" /> Email</a>}
+                        <button role="menuitem" className="bemenu__danger" onClick={() => { setMenu(null); setDel(r); }}><FiTrash2 aria-hidden="true" /> Delete</button>
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="becards">
+        {empty ? <p className="becards__empty">{empty}</p> : st.rows.map((r) => (
+          <article key={r.id} className="becard" onClick={() => open(r.id)}>
+            <div className="becard__top">
+              <div className="becard__who">
+                <strong>{r.name}</strong>
+                <small>{[r.business_name, `${fmtDay(r.created_at)}, ${fmtTime(r.created_at)}`].filter(Boolean).join(' · ')}</small>
+              </div>
+              <StatusIcon status={r.status} />
+            </div>
+            <p className="becard__product">{r.product_title || 'General enquiry'}</p>
+            <div className="becard__meta">
+              <span><FiPackage aria-hidden="true" /> {r.quantity} pcs</span>
+              {place(r) && <span className="becard__place"><FiMapPin aria-hidden="true" /> <span>{place(r)}</span></span>}
+            </div>
+            <div className="becard__actions" onClick={stop}>
+              <a href={`tel:+91${r.phone}`}><FiPhone aria-hidden="true" /> Call</a>
+              <a href={wa(r)} target="_blank" rel="noreferrer" className="becard__wa"><FiMessageCircle aria-hidden="true" /> WhatsApp</a>
+              <button onClick={() => open(r.id)} aria-label={`Open enquiry from ${r.name}`}><FiChevronRight aria-hidden="true" /></button>
+            </div>
+          </article>
+        ))}
+      </div>
+
       {Number(st.meta.pages) > 1 && (
         <div className="pagination">
           <button className="btn btn--sm btn--outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Prev</button>
@@ -128,22 +205,34 @@ export default function AdminBulkEnquiries() {
             <div className="enqmodal__body">
               <div className="enqmodal__contact">
                 <a className="enqmodal__chip" href={`tel:+91${detail.phone}`}><FiPhone aria-hidden="true" /> +91 {detail.phone}</a>
-                <a className="enqmodal__chip enqmodal__chip--wa" href={`https://wa.me/91${detail.phone}`} target="_blank" rel="noreferrer"><FiMessageCircle aria-hidden="true" /> WhatsApp</a>
+                <a className="enqmodal__chip enqmodal__chip--wa" href={wa(detail)} target="_blank" rel="noreferrer"><FiMessageCircle aria-hidden="true" /> WhatsApp</a>
                 {detail.email && <a className="enqmodal__chip" href={`mailto:${detail.email}`}><FiMail aria-hidden="true" /> {detail.email}</a>}
               </div>
 
               <dl className="enqmodal__facts">
                 <div className="enqmodal__wide"><dt>Product</dt><dd>{detail.product_title || 'General enquiry'}</dd></div>
                 <div><dt>Quantity</dt><dd>{detail.quantity}</dd></div>
-                <div><dt>Location</dt><dd>{[detail.city, detail.state].filter(Boolean).join(', ')}</dd></div>
+                <div><dt>Location</dt><dd>{place(detail)}</dd></div>
               </dl>
 
               {detail.message && (
                 <div className="enqmodal__msg"><h4>Requirements</h4><p>{detail.message}</p></div>
               )}
 
-              <div className="field"><label htmlFor="be-status">Status</label>
-                <select id="be-status" className={`status status--${detail.status}`} value={detail.status} onChange={(e) => change(detail.id, e.target.value)}>{STATUSES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}</select></div>
+              <div className="field" role="radiogroup" aria-labelledby="be-status">
+                <span className="enqmodal__label" id="be-status">Status</span>
+                <div className="bestatus">
+                  {STATUSES.map((s) => {
+                    const { label, Icon } = STATUS[s];
+                    const on = detail.status === s;
+                    return (
+                      <button key={s} type="button" role="radio" aria-checked={on} className={`bestatus__opt bestatus__opt--${s} ${on ? 'is-on' : ''}`} onClick={() => !on && change(detail.id, s)}>
+                        <Icon aria-hidden="true" /> {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="field" style={{ marginBottom: 0 }}><label htmlFor="be-notes">Admin notes</label>
                 <textarea id="be-notes" rows={4} maxLength={5000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Quote sent, follow-up date, etc." /></div>
             </div>

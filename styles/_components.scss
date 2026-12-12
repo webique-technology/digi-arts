@@ -91,6 +91,19 @@
   font-size: 0.75rem;
   letter-spacing: 0.04em;
   padding: 0.6rem 1rem;
+
+  &__link {
+    color: inherit;
+    font-weight: 600;
+    margin-left: 0.5rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+
+    &:hover {
+      color: v.$color-white;
+    }
+  }
 }
 
 .header {
