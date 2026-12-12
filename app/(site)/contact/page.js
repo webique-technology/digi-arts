@@ -70,10 +70,10 @@ export default function ContactPage() {
                   <div className="d-flex align-items-center gap-3">
                     <HiOutlinePhone className="contact-store-info__icon text-danger flex-shrink-0 fs-5" />
                     <a
-                      href="tel:+91982831883"
+                      href="tel:+919822831883"
                       className="text-decoration-none text-secondary small"
                     >
-                      +91 9828 31883
+                      +91 9822831883
                     </a>
                   </div>
 
@@ -96,7 +96,7 @@ export default function ContactPage() {
                   </span>
                   <div className="d-flex gap-2">
                     <a
-                      href="https://wa.me/919876543210"
+                      href="https://wa.me/919822831883"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="contact-social-btn contact-social-btn--wa"

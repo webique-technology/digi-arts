@@ -149,11 +149,11 @@ export default function Footer() {
                   <span>digiartsstore@gmail.com</span>
                 </a>
                 <a
-                  href="tel:+91982831883"
+                  href="tel:+919822831883"
                   className="da-footer__contact-item d-flex align-items-center gap-2"
                 >
                   <HiOutlinePhone className="da-footer__contact-icon" />
-                  <span>+91 9828 31883</span>
+                  <span>+91 98228 31883</span>
                 </a>
                 {/* Social Media Links */}
               <div className="da-footer__socials d-flex gap-2 mt-3">
