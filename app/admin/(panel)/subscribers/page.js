@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { FiTrash2 } from 'react-icons/fi';
+import { FiCopy, FiDownload, FiTrash2 } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { useAdmin } from '@/components/admin/AdminProvider';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -31,17 +31,28 @@ export default function AdminSubscribers() {
     URL.revokeObjectURL(url);
   };
 
+  const month = rows ? rows.filter((s) => Date.now() - new Date(s.createdAt) < 30 * 864e5).length : 0;
+
   return (
     <div className="panel">
       <div className="panel__head">
-        <h1>Subscribers{rows?.length ? ` (${rows.length})` : ''}</h1>
+        <div>
+          <h1>Subscribers</h1>
+          <p className="panel__sub">People who joined the newsletter from the store footer.</p>
+        </div>
         {!!rows?.length && (
-          <span style={{ display: 'flex', gap: 8 }}>
-            <button className="btn btn--sm btn--outline" onClick={copyAll}>Copy emails</button>
-            <button className="btn btn--sm" onClick={exportCsv}>Export CSV</button>
-          </span>
+          <div className="panel__actions">
+            <button className="btn btn--outline" onClick={copyAll}><FiCopy aria-hidden="true" />Copy emails</button>
+            <button className="btn" onClick={exportCsv}><FiDownload aria-hidden="true" />Export CSV</button>
+          </div>
         )}
       </div>
+      {!!rows?.length && (
+        <div className="dash__strip subs__strip">
+          <span><span>Total subscribers</span><strong>{rows.length}</strong></span>
+          <span><span>Joined in the last 30 days</span><strong>{month}</strong></span>
+        </div>
+      )}
       {rows === null ? <p>Loading…</p> : !rows.length ? <p>No subscribers yet.</p> : (
         <div className="table-wrap">
           <table className="table">
@@ -51,7 +62,7 @@ export default function AdminSubscribers() {
                 <tr key={s.id}>
                   <td><a className="table__link" href={`mailto:${s.email}`}>{s.email}</a></td>
                   <td>{fmtDate(s.createdAt)}</td>
-                  <td className="table__actions"><button className="iconbtn iconbtn--danger" onClick={() => setDel(s)} aria-label={`Remove ${s.email}`} title="Remove"><FiTrash2 aria-hidden="true" /></button></td>
+                  <td className="table__go"><button className="icb icb--danger" onClick={() => setDel(s)} aria-label={`Remove ${s.email}`} title="Remove"><FiTrash2 aria-hidden="true" /></button></td>
                 </tr>
               ))}
             </tbody>

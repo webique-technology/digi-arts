@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FiArrowLeft } from "react-icons/fi";
+import { FiArrowLeft, FiStar } from "react-icons/fi";
 import { adminFetch } from "@/lib/api";
 import { smallImage } from "@/lib/images";
+import { descriptionHtml, stripHtml } from "@/lib/utils";
+import RichTextEditor from "./RichTextEditor";
 import { useAdmin } from "./AdminProvider";
 import ImageDropzone from "./ImageDropzone";
 import { FeatureList, SpecTable, toSpecRows } from "./ProductDetailsEditors";
@@ -13,7 +15,7 @@ const SEO_DESC_LENGTH = 160;
 
 // Plain-text description trimmed to a search-snippet length, cut at a word boundary
 const seoDescription = (text = "") => {
-  const plain = String(text).replace(/\s+/g, " ").trim();
+  const plain = stripHtml(text);
   if (plain.length <= SEO_DESC_LENGTH) return plain;
   return plain.slice(0, SEO_DESC_LENGTH).replace(/\s+\S*$/, "") + "…";
 };
@@ -31,7 +33,7 @@ export default function ProductForm({ product }) {
     stock: product?.stock ?? 0,
     status: String(product?.status ?? 1),
     is_bestseller: String(product?.is_bestseller ?? 0),
-    description: product?.description || "",
+    description: descriptionHtml(product?.description || ""),
     meta_title: product?.meta_title || product?.title || "",
     meta_description: product?.meta_description || seoDescription(product?.description),
   });
@@ -58,6 +60,9 @@ export default function ProductForm({ product }) {
   });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const snapshot = JSON.stringify([f, features, specs, items.map((i) => i.key), primary]);
+  const [initial] = useState(snapshot);
+  const dirty = snapshot !== initial;
 
   useEffect(() => {
     adminFetch("/admin/categories")
@@ -158,173 +163,175 @@ export default function ProductForm({ product }) {
   const Err = ({ k }) =>
     errors[k] ? <div className="field__error">{errors[k]}</div> : null;
 
+  const price = Number(f.price);
+  const sale = Number(f.sale_price);
+  const offPct = f.sale_price !== "" && price > 0 && sale < price ? Math.round((1 - sale / price) * 100) : 0;
+  const slug = useMemo(
+    () => product?.slug || f.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "product-name",
+    [product?.slug, f.title],
+  );
+  const active = f.status === "1";
+  const best = f.is_bestseller === "1";
+  const errorCount = Object.keys(errors).length;
+
   return (
-    <form className="panel" onSubmit={submit} noValidate>
-      <div className="panel__head">
-        <div className="panel__title">
-          <Link href="/admin/products" className="iconbtn" aria-label="Back to products" title="Back to products">
-            <FiArrowLeft aria-hidden="true" />
-          </Link>
-          <h1>{product ? "Edit product" : "Add product"}</h1>
+    <form className="pform" onSubmit={submit} noValidate>
+      <div className="pform__bar">
+        <Link href="/admin/products" className="icb" aria-label="Back to products" title="Back to products">
+          <FiArrowLeft aria-hidden="true" />
+        </Link>
+        <div className="pform__title">
+          <small>Products</small>
+          <h1>{product ? f.title || "Edit product" : "Add product"}</h1>
         </div>
+        {errorCount > 0 ? (
+          <span className="pform__state is-error">{errorCount === 1 ? "1 field needs attention" : `${errorCount} fields need attention`}</span>
+        ) : dirty ? (
+          <span className="pform__state">Unsaved changes</span>
+        ) : null}
+        <Link href="/admin/products" className="btn btn--outline">Discard</Link>
+        <button className="btn" disabled={busy}>
+          {busy ? "Saving…" : product ? "Save changes" : "Create product"}
+        </button>
       </div>
-      <div className="form-grid">
-        <div className="field full">
-          <label htmlFor="title">Title *</label>
-          <input id="title" value={f.title} onChange={set("title")} />
-          <Err k="title" />
+
+      <div className="pform__grid">
+        <div className="pform__main">
+          <section className="panel">
+            <h2 className="pform__h">Basic details</h2>
+            <div className="field">
+              <label htmlFor="title">Title *</label>
+              <input id="title" value={f.title} onChange={set("title")} aria-invalid={!!errors.title} placeholder="e.g. Shubh Deepawali paper kandil" />
+              <Err k="title" />
+            </div>
+            <div className="field">
+              <label htmlFor="desc" onClick={() => document.getElementById("desc")?.focus()}>Description</label>
+              <RichTextEditor id="desc" compact areaClass="product-desc" value={f.description} onChange={(v) => set("description")({ target: { value: stripHtml(v) ? v : "" } })} />
+            </div>
+          </section>
+
+          <section className="panel">
+            <h2 className="pform__h">Media <small>The first image is used if no primary is chosen · max 10</small></h2>
+            <ImageDropzone
+              items={items}
+              onChange={setItems}
+              primary={primary}
+              onPrimary={setPrimary}
+              onReject={(m) => toast(m, "error")}
+            />
+            <Err k="images" />
+          </section>
+
+          <section className="panel">
+            <h2 className="pform__h">Features <small>One point per line, shown as a checklist</small></h2>
+            <FeatureList items={features} onChange={setFeatures} error={errors.features} />
+          </section>
+
+          <section className="panel">
+            <h2 className="pform__h">Specifications <small>Shown as a table on the product page</small></h2>
+            <SpecTable rows={specs} onChange={setSpecs} error={errors.specifications} />
+          </section>
+
+          <section className="panel">
+            <h2 className="pform__h">Search engine listing</h2>
+            <div className="serp" aria-hidden="true">
+              <span className="serp__url">digiarts.co.in › products › {slug}</span>
+              <span className="serp__title">{f.meta_title || "Product title"}</span>
+              <span className="serp__desc">{f.meta_description || "Add a description to show a snippet here."}</span>
+            </div>
+            <div className="form-grid">
+              <div className="field full">
+                <label htmlFor="mt">SEO title</label>
+                <input id="mt" value={f.meta_title} onChange={set("meta_title")} onBlur={restoreSeo("meta_title")} maxLength={200} />
+                <small className="field__hint">
+                  {seoCustom.meta_title ? "Custom" : "Same as product title"} · {f.meta_title.length}/60
+                </small>
+              </div>
+              <div className="field full">
+                <label htmlFor="md">SEO description</label>
+                <textarea id="md" rows={3} value={f.meta_description} onChange={set("meta_description")} onBlur={restoreSeo("meta_description")} maxLength={300} />
+                <small className="field__hint">
+                  {seoCustom.meta_description ? "Custom" : "From product description"} · {f.meta_description.length}/{SEO_DESC_LENGTH}
+                </small>
+              </div>
+            </div>
+          </section>
         </div>
-        <div className="field">
-          <label htmlFor="cat">Category *</label>
-          <select id="cat" value={f.category_id} onChange={pickCategory} aria-invalid={!!errors.category_id}>
-            <option value="">— Choose —</option>
-            {topCats.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {Number(c.status) ? "" : " (inactive)"}
-              </option>
-            ))}
-          </select>
-          <Err k="category_id" />
-        </div>
-        <div className="field">
-          <label htmlFor="subcat">Subcategory{subCats.length ? " *" : ""}</label>
-          <select
-            id="subcat"
-            value={f.subcategory_id}
-            onChange={set("subcategory_id")}
-            disabled={!subCats.length}
-            aria-invalid={!!errors.subcategory_id}
-          >
-            <option value="">
-              {!f.category_id ? "Choose a category first" : subCats.length ? "— Choose —" : "No subcategories"}
-            </option>
-            {subCats.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {Number(c.status) ? "" : " (inactive)"}
-              </option>
-            ))}
-          </select>
-          <Err k="subcategory_id" />
-        </div>
-        <div className="field">
-          <label htmlFor="status">Status</label>
-          <select id="status" value={f.status} onChange={set("status")}>
-            <option value="1">Active</option>
-            <option value="0">Inactive</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="best">Best seller (shown on home page)</label>
-          <select
-            id="best"
-            value={f.is_bestseller}
-            onChange={set("is_bestseller")}
-          >
-            <option value="0">No</option>
-            <option value="1">Yes</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="price">Price (₹) *</label>
-          <input
-            id="price"
-            type="number"
-            min="0"
-            step="0.01"
-            value={f.price}
-            onChange={set("price")}
-          />
-          <Err k="price" />
-        </div>
-        <div className="field">
-          <label htmlFor="sale">Sale price (₹)</label>
-          <input
-            id="sale"
-            type="number"
-            min="0"
-            step="0.01"
-            value={f.sale_price}
-            onChange={set("sale_price")}
-          />
-          <Err k="sale_price" />
-        </div>
-        <div className="field">
-          <label htmlFor="stock">Stock</label>
-          <input
-            id="stock"
-            type="number"
-            min="0"
-            value={f.stock}
-            onChange={set("stock")}
-          />
-          <Err k="stock" />
-        </div>
-        <div className="field full">
-          <label htmlFor="desc">Description</label>
-          <textarea
-            id="desc"
-            value={f.description}
-            onChange={set("description")}
-          />
-        </div>
-        <div className="field full">
-          <label>
-            Product features <small>(one point per line, shown as a checklist)</small>
-          </label>
-          <FeatureList items={features} onChange={setFeatures} error={errors.features} />
-        </div>
-        <div className="field full">
-          <label>
-            Product specifications <small>(shown as a table)</small>
-          </label>
-          <SpecTable rows={specs} onChange={setSpecs} error={errors.specifications} />
-        </div>
-        <div className="field full">
-          <label>
-            Images *{" "}
-            <small>(first image is used if no primary is chosen)</small>
-          </label>
-          <ImageDropzone
-            items={items}
-            onChange={setItems}
-            primary={primary}
-            onPrimary={setPrimary}
-            onReject={(m) => toast(m, "error")}
-          />
-          <Err k="images" />
-        </div>
-        <div className="field">
-          <label htmlFor="mt">SEO title</label>
-          <input
-            id="mt"
-            value={f.meta_title}
-            onChange={set("meta_title")}
-            onBlur={restoreSeo("meta_title")}
-            maxLength={200}
-          />
-          <small className="field__hint">
-            {seoCustom.meta_title ? "Custom" : "Same as product title"} · {f.meta_title.length}/60
-          </small>
-        </div>
-        <div className="field">
-          <label htmlFor="md">SEO description</label>
-          <input
-            id="md"
-            value={f.meta_description}
-            onChange={set("meta_description")}
-            onBlur={restoreSeo("meta_description")}
-            maxLength={300}
-          />
-          <small className="field__hint">
-            {seoCustom.meta_description ? "Custom" : "From product description"} · {f.meta_description.length}/{SEO_DESC_LENGTH}
-          </small>
-        </div>
+
+        <aside className="pform__side">
+          <section className="panel">
+            <h2 className="pform__h">Status</h2>
+            <div className="seg" role="radiogroup" aria-label="Status">
+              <button type="button" role="radio" aria-checked={active} className={active ? "is-on" : ""} onClick={() => set("status")({ target: { value: "1" } })}>Active</button>
+              <button type="button" role="radio" aria-checked={!active} className={!active ? "is-on" : ""} onClick={() => set("status")({ target: { value: "0" } })}>Inactive</button>
+            </div>
+            <small className="field__hint">{active ? "Visible in the store." : "Hidden from the store."}</small>
+            <div className="pform__toggle">
+              <span><FiStar aria-hidden="true" />Best seller<small>Shown on the home page</small></span>
+              <button type="button" role="switch" aria-checked={best} aria-label="Best seller" className="switch" onClick={() => set("is_bestseller")({ target: { value: best ? "0" : "1" } })}><span /></button>
+            </div>
+          </section>
+
+          <section className="panel">
+            <h2 className="pform__h">Pricing &amp; stock</h2>
+            <div className="field">
+              <label htmlFor="price">Price (₹) *</label>
+              <input id="price" type="number" min="0" step="0.01" inputMode="decimal" value={f.price} onChange={set("price")} aria-invalid={!!errors.price} />
+              <Err k="price" />
+            </div>
+            <div className="field">
+              <label htmlFor="sale">Sale price (₹)</label>
+              <input id="sale" type="number" min="0" step="0.01" inputMode="decimal" value={f.sale_price} onChange={set("sale_price")} aria-invalid={!!errors.sale_price} />
+              {offPct > 0 && !errors.sale_price && <small className="field__hint pform__off">Shows as {offPct}% off</small>}
+              <Err k="sale_price" />
+            </div>
+            <div className="field">
+              <label htmlFor="stock">Stock</label>
+              <input id="stock" type="number" min="0" inputMode="numeric" value={f.stock} onChange={set("stock")} aria-invalid={!!errors.stock} />
+              {Number(f.stock) <= 3 && !errors.stock && <small className="field__hint">{Number(f.stock) ? "Low stock — shows in the dashboard" : "Shows as sold out"}</small>}
+              <Err k="stock" />
+            </div>
+          </section>
+
+          <section className="panel">
+            <h2 className="pform__h">Organisation</h2>
+            <div className="field">
+              <label htmlFor="cat">Category *</label>
+              <select id="cat" value={f.category_id} onChange={pickCategory} aria-invalid={!!errors.category_id}>
+                <option value="">— Choose —</option>
+                {topCats.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {Number(c.status) ? "" : " (inactive)"}
+                  </option>
+                ))}
+              </select>
+              <Err k="category_id" />
+            </div>
+            <div className="field">
+              <label htmlFor="subcat">Subcategory{subCats.length ? " *" : ""}</label>
+              <select
+                id="subcat"
+                value={f.subcategory_id}
+                onChange={set("subcategory_id")}
+                disabled={!subCats.length}
+                aria-invalid={!!errors.subcategory_id}
+              >
+                <option value="">
+                  {!f.category_id ? "Choose a category first" : subCats.length ? "— Choose —" : "No subcategories"}
+                </option>
+                {subCats.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {Number(c.status) ? "" : " (inactive)"}
+                  </option>
+                ))}
+              </select>
+              <Err k="subcategory_id" />
+            </div>
+          </section>
+        </aside>
       </div>
-      <button className="btn" disabled={busy}>
-        {busy ? "Saving…" : product ? "Update product" : "Create product"}
-      </button>
     </form>
   );
 }

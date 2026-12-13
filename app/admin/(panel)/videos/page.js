@@ -100,7 +100,10 @@ export default function AdminVideos() {
   return (
     <div className="panel">
       <div className="panel__head">
-        <h1>Videos</h1>
+        <div>
+          <h1>Videos</h1>
+          <p className="panel__sub">Short videos shown in the home page video strip.</p>
+        </div>
         {!loading && <span className="catcount">{activeCount} of {MAX_ACTIVE} active</span>}
       </div>
 

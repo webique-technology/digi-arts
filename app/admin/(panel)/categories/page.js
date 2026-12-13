@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FiArrowDown, FiArrowUp, FiCornerDownRight, FiEdit2, FiImage, FiPlus, FiTrash2, FiX } from 'react-icons/fi';
+import { FiArrowDown, FiArrowUp, FiChevronDown, FiCornerDownRight, FiEdit2, FiImage, FiPlus, FiSearch, FiTrash2, FiUpload, FiX } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { IMAGE_TYPES, MAX_UPLOAD_MB, imageFileError, smallImage } from '@/lib/images';
 import { useAdmin } from '@/components/admin/AdminProvider';
@@ -22,6 +22,7 @@ export default function AdminCategories() {
   const [more, setMore] = useState(false);
   const [del, setDel] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState('');
   const fileInput = useRef(null);
   const nameInput = useRef(null);
   const formRef = useRef(null);
@@ -47,7 +48,7 @@ export default function AdminCategories() {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
   const focusForm = () => {
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     nameInput.current?.focus({ preventScroll: true });
   };
   const reset = () => { setEditRow(null); setForm(EMPTY_FORM); setImage(EMPTY_IMAGE); setErrors({}); setMore(false); };
@@ -103,7 +104,9 @@ export default function AdminCategories() {
   }
 
   const patch = async (r, body) => {
-    try { await adminFetch(`/admin/categories/${r.id}`, { method: 'PATCH', body }); load(); } catch (e) { onError(e); }
+    const next = Object.fromEntries(Object.entries(body).map(([k, v]) => [k, k === 'show_in_menu' ? !!v : v]));
+    setRows((list) => list.map((x) => (x.id === r.id ? { ...x, ...next } : x)));
+    try { await adminFetch(`/admin/categories/${r.id}`, { method: 'PATCH', body }); load(); } catch (e) { onError(e); load(); }
   };
   const move = async (list, index, dir) => {
     const ids = list.map((r) => r.id);
@@ -116,64 +119,104 @@ export default function AdminCategories() {
     catch (e) { onError(e); } finally { setBusy(false); }
   };
 
+  const needle = q.trim().toLowerCase();
+  const matches = (r) => !needle || r.name.toLowerCase().includes(needle) || r.slug.includes(needle);
+
   const row = (r, list, index, parent) => {
     const kids = childrenOf[r.id] || [];
     const parentHidden = parent && !Number(parent.status);
+    const active = !!Number(r.status);
+    const inMenu = r.show_in_menu !== false;
     return (
-      <tr key={r.id} className={`${editRow?.id === r.id ? 'is-editing' : ''} ${parent ? 'cattree__child' : 'cattree__parent'}`}>
-        <td className="table__media">{r.image ? <img className="catthumb" src={smallImage(r.image, r.image_variants)} alt="" /> : <span className="catthumb catthumb--empty"><FiImage aria-hidden="true" /></span>}</td>
-        <td>
-          <div className="cattree__name">
-            {parent && <FiCornerDownRight className="cattree__branch" aria-hidden="true" />}
-            <button type="button" className="table__link" onClick={() => startEdit(r)} data-row-open>{r.name}</button>
-          </div>
-          <small className="cattree__slug">/{r.slug}</small>
+      <tr key={r.id} className={`${editRow?.id === r.id ? 'is-selected' : ''} ${parent ? 'cattree__child' : 'cattree__parent'}`}>
+        <td className="cattree__move">
+          <button disabled={index === 0} onClick={() => move(list, index, -1)} aria-label={`Move ${r.name} up`} title="Move up"><FiArrowUp aria-hidden="true" /></button>
+          <button disabled={index === list.length - 1} onClick={() => move(list, index, 1)} aria-label={`Move ${r.name} down`} title="Move down"><FiArrowDown aria-hidden="true" /></button>
         </td>
         <td>
-          {r.product_count}
+          <div className={`cattree__name${parent ? ' is-child' : ''}`}>
+            {parent ? <FiCornerDownRight className="cattree__branch" aria-hidden="true" /> : <FiChevronDown className="cattree__branch" aria-hidden="true" />}
+            {r.image ? <img className="catthumb" src={smallImage(r.image, r.image_variants)} alt="" /> : <span className="catthumb catthumb--empty"><FiImage aria-hidden="true" /></span>}
+            <span className="cattree__text">
+              <button type="button" className="table__link" onClick={() => startEdit(r)} data-row-open>{r.name}</button>
+              <small>/{r.slug}</small>
+            </span>
+          </div>
+        </td>
+        <td>
+          <span className="table__num">{r.product_count}</span>
           {r.unassigned_count > 0 && <Link className="cattree__warn" href={`/admin/products?category=${r.id}&subcategory=none`}>{r.unassigned_count} need a subcategory</Link>}
         </td>
         <td>
-          {parent ? <span className="cattree__muted">—</span> : (
-            <button className={`badge ${r.show_in_menu !== false ? 'badge--ok' : 'badge--off'}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => patch(r, { show_in_menu: r.show_in_menu === false ? 1 : 0 })} title="Show in header menu">
-              {r.show_in_menu !== false ? 'Shown' : 'Hidden'}
-            </button>
+          {parent ? <span className="cattree__muted" title="Subcategories follow their parent">—</span> : (
+            <button role="switch" aria-checked={inMenu} className="switch" onClick={() => patch(r, { show_in_menu: inMenu ? 0 : 1 })} aria-label={`Show ${r.name} in header menu`} title="Show in header menu"><span /></button>
           )}
         </td>
         <td>
-          <button className={`badge ${Number(r.status) ? 'badge--ok' : 'badge--off'}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => patch(r, { status: Number(r.status) ? 0 : 1 })}>{Number(r.status) ? 'Active' : 'Inactive'}</button>
-          {parentHidden && Number(r.status) ? <div className="cattree__muted">Hidden by parent</div> : null}
+          <button className={`spill spill--btn ${active ? 'spill--ok' : 'spill--off'}`} onClick={() => patch(r, { status: active ? 0 : 1 })} title={active ? 'Click to hide' : 'Click to show'}>{active ? 'Visible' : 'Hidden'}</button>
+          {parentHidden && active ? <div className="cattree__muted">Hidden by parent</div> : null}
         </td>
         <td>
-          <div className="table__actions table__actions--start">
-            <button className="iconbtn" disabled={index === 0} onClick={() => move(list, index, -1)} aria-label={`Move ${r.name} up`} title="Move up"><FiArrowUp aria-hidden="true" /></button>
-            <button className="iconbtn" disabled={index === list.length - 1} onClick={() => move(list, index, 1)} aria-label={`Move ${r.name} down`} title="Move down"><FiArrowDown aria-hidden="true" /></button>
-          </div>
-        </td>
-        <td>
-          <div className="table__actions">
-            {!parent && <button className="iconbtn" onClick={() => startSub(r)} aria-label={`Add subcategory to ${r.name}`} title="Add subcategory"><FiPlus aria-hidden="true" /></button>}
-            <button className="iconbtn" onClick={() => startEdit(r)} aria-label={`Edit ${r.name}`} title="Edit"><FiEdit2 aria-hidden="true" /></button>
-            <button className="iconbtn iconbtn--danger" onClick={() => setDel({ ...r, kids: kids.length })} aria-label={`Delete ${r.name}`} title="Delete"><FiTrash2 aria-hidden="true" /></button>
+          <div className="table__actions table__actions--end">
+            {!parent && <button className="icb" onClick={() => startSub(r)} aria-label={`Add subcategory to ${r.name}`} title="Add subcategory"><FiPlus aria-hidden="true" /></button>}
+            <button className="icb" onClick={() => startEdit(r)} aria-label={`Edit ${r.name}`} title="Edit"><FiEdit2 aria-hidden="true" /></button>
+            <button className="icb icb--danger" onClick={() => setDel({ ...r, kids: kids.length })} aria-label={`Delete ${r.name}`} title="Delete"><FiTrash2 aria-hidden="true" /></button>
           </div>
         </td>
       </tr>
     );
   };
 
-  const title = editRow ? `Edit “${editRow.name}”` : chosenParent ? `New subcategory in ${chosenParent.name}` : 'New category';
+  const title = editRow ? 'Edit category' : chosenParent ? `New subcategory in ${chosenParent.name}` : 'New category';
   const subCount = rows.length - parents.length;
+  const visibleParents = parents.filter((p) => matches(p) || (childrenOf[p.id] || []).some(matches));
 
   return (
-    <div className="panel">
-      <div className="panel__head">
-        <h1>Categories</h1>
-        {!loading && <span className="catcount">{parents.length} categories · {subCount} subcategories</span>}
+    <div className="catpage">
+      <div className="pagehead">
+        <div>
+          <h1>Categories</h1>
+          <p className="panel__sub">{loading ? 'Loading…' : `${parents.length} categories · ${subCount} subcategories · use the arrows to reorder`}</p>
+        </div>
+        <div className="pagehead__tools">
+          <label className="searchbox">
+            <FiSearch aria-hidden="true" />
+            <input placeholder="Search categories" aria-label="Search categories" value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+          <button type="button" className="btn" onClick={() => { reset(); focusForm(); }}><FiPlus aria-hidden="true" />Add category</button>
+        </div>
       </div>
 
-      <form ref={formRef} className="catform catform--stack" onSubmit={save} noValidate>
-        <div className="catform__top">
-          <div className="catform__image">
+      <div className="asplit asplit--cat">
+        <section className="panel panel--flush asplit__main">
+          <div className="table-wrap table-wrap--flush">
+            <table className="table cattree">
+              <thead><tr><th aria-label="Order" /><th>Name</th><th>Products</th><th>In menu</th><th>Status</th><th aria-label="Actions" /></tr></thead>
+              <tbody>
+                {loading ? <tr><td colSpan={6}>Loading…</td></tr> : !rows.length ? <tr><td colSpan={6}>No categories yet.</td></tr>
+                  : !visibleParents.length ? <tr><td colSpan={6}>No categories match “{q}”.</td></tr>
+                  : visibleParents.map((p) => {
+                    const i = parents.indexOf(p);
+                    const kids = (childrenOf[p.id] || []);
+                    return (
+                      <Fragment key={p.id}>
+                        {row(p, parents, i, null)}
+                        {kids.filter((c) => !needle || matches(c) || matches(p)).map((c) => row(c, kids, kids.indexOf(c), p))}
+                      </Fragment>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <form ref={formRef} className="panel asplit__side catform2" onSubmit={save} noValidate>
+          <div className="panel__head">
+            <h2>{title}</h2>
+            {(editRow || form.parent_id || form.name) && <button type="button" className="icb" onClick={reset} aria-label="Close" title="Close"><FiX aria-hidden="true" /></button>}
+          </div>
+
+          <div className="catform2__image">
             <button
               type="button"
               className={`catform__tile ${image.url ? 'has-image' : ''} ${drag ? 'is-drag' : ''}`}
@@ -183,100 +226,86 @@ export default function AdminCategories() {
               onDrop={(e) => { e.preventDefault(); setDrag(false); pickFile(e.dataTransfer.files[0]); }}
               aria-label={image.url ? 'Change category image' : 'Add category image'}
             >
-              {image.url ? <img src={image.url} alt="" /> : <><FiImage aria-hidden="true" /><span>Add image</span></>}
+              {image.url ? <img src={image.url} alt="" /> : <FiImage aria-hidden="true" />}
             </button>
-            {image.url && (
-              <button type="button" className="catform__remove" onClick={() => setImage({ file: null, url: '', removed: true })} aria-label="Remove image" title="Remove image">
-                <FiX aria-hidden="true" />
-              </button>
-            )}
+            <div className="catform2__imgbtns">
+              <button type="button" className="btn btn--sm btn--outline" onClick={() => fileInput.current?.click()}><FiUpload aria-hidden="true" />{image.url ? 'Replace image' : 'Upload image'}</button>
+              {image.url && <button type="button" className="btn btn--sm btn--outline catform2__rm" onClick={() => setImage({ file: null, url: '', removed: true })}>Remove image</button>}
+              <small>Square, JPG/PNG/WebP up to {MAX_UPLOAD_MB} MB</small>
+            </div>
             <input ref={fileInput} type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={(e) => { pickFile(e.target.files[0]); e.target.value = ''; }} />
           </div>
 
-          <div className="catform__main">
-            <label className="catform__title" htmlFor="cat-name">{title}</label>
-            <div className="catform__row">
-              <input ref={nameInput} id="cat-name" placeholder="Name" value={form.name} onChange={set('name')} aria-invalid={!!errors.name} />
-              <select
-                className="catform__parent"
-                value={form.parent_id}
-                onChange={set('parent_id')}
-                disabled={lockedTopLevel}
-                aria-label="Parent category"
-                title={lockedTopLevel ? 'Move its subcategories out first to make this a subcategory' : undefined}
-              >
-                <option value="">Top-level category</option>
-                {parentOptions.map((p) => <option key={p.id} value={p.id}>Subcategory of {p.name}</option>)}
-              </select>
-              <button className="btn" disabled={busy}>{busy ? 'Saving…' : editRow ? 'Save changes' : form.parent_id ? 'Add subcategory' : 'Add category'}</button>
-              {(editRow || form.parent_id || form.name) && <button type="button" className="btn btn--outline" onClick={reset}>Cancel</button>}
-            </div>
+          <div className="field">
+            <label htmlFor="cat-name">Name *</label>
+            <input ref={nameInput} id="cat-name" value={form.name} onChange={set('name')} aria-invalid={!!errors.name} placeholder="e.g. Kandils" />
             {errors.name && <div className="field__error">{errors.name}</div>}
+          </div>
+          <div className="field">
+            <label htmlFor="cat-parent">Parent category</label>
+            <select
+              id="cat-parent"
+              value={form.parent_id}
+              onChange={set('parent_id')}
+              disabled={lockedTopLevel}
+              title={lockedTopLevel ? 'Move its subcategories out first to make this a subcategory' : undefined}
+            >
+              <option value="">None (top-level category)</option>
+              {parentOptions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            {lockedTopLevel && <span className="field__hint">Has subcategories, so it stays top-level.</span>}
             {errors.parent_id && <div className="field__error">{errors.parent_id}</div>}
-            {canAdopt && (
-              <label className="catform__check">
-                <input type="checkbox" checked={form.adopt} onChange={set('adopt')} />
-                Move the {chosenParent.product_count} existing {chosenParent.name} product{chosenParent.product_count === 1 ? '' : 's'} into this subcategory
-              </label>
-            )}
-            {editRow && form.parent_id !== String(editRow.parent_id || '') && editRow.product_count > 0 && (
-              <p className="catform__hint">Its {editRow.product_count} product{editRow.product_count === 1 ? '' : 's'} will move along with it.</p>
-            )}
-            <p className="catform__hint catform__imghint">Square image, JPG, PNG or WebP up to {MAX_UPLOAD_MB} MB. Shown on the shop&apos;s category tiles.</p>
-            <button type="button" className="catform__more" onClick={() => setMore(!more)} aria-expanded={more}>
-              {more ? 'Hide' : 'Show'} URL, menu and SEO options
-            </button>
           </div>
-        </div>
-
-        {more && (
-          <div className="form-grid catform__extra">
-            <div className="field">
-              <label htmlFor="cat-slug">URL name</label>
-              <input id="cat-slug" value={form.slug} onChange={set('slug')} placeholder={editRow ? editRow.slug : 'Generated from the name'} />
-              <span className="field__hint">/products?category={form.slug || editRow?.slug || '…'}. Changing it breaks existing links to this category.</span>
-              {errors.slug && <div className="field__error">{errors.slug}</div>}
-            </div>
-            <div className="field">
-              <label htmlFor="cat-menu">Header menu</label>
-              <label className="catform__check" htmlFor="cat-menu">
-                <input id="cat-menu" type="checkbox" checked={form.show_in_menu} onChange={set('show_in_menu')} disabled={!!form.parent_id} />
-                {form.parent_id ? 'Subcategories follow their parent' : 'Show in the header menu'}
-              </label>
-            </div>
-            <div className="field full">
-              <label htmlFor="cat-desc">Description</label>
-              <textarea id="cat-desc" rows={3} value={form.description} onChange={set('description')} placeholder="Short intro shown on the category page" />
-            </div>
-            <div className="field">
-              <label htmlFor="cat-mt">Meta title</label>
-              <input id="cat-mt" value={form.meta_title} onChange={set('meta_title')} placeholder={form.name || 'Defaults to the name'} maxLength={70} />
-              <span className="field__hint">{form.meta_title.length}/70</span>
-              {errors.meta_title && <div className="field__error">{errors.meta_title}</div>}
-            </div>
-            <div className="field">
-              <label htmlFor="cat-md">Meta description</label>
-              <textarea id="cat-md" rows={2} value={form.meta_description} onChange={set('meta_description')} maxLength={170} />
-              <span className="field__hint">{form.meta_description.length}/170</span>
-              {errors.meta_description && <div className="field__error">{errors.meta_description}</div>}
-            </div>
+          {canAdopt && (
+            <label className="catform__check">
+              <input type="checkbox" checked={form.adopt} onChange={set('adopt')} />
+              Move the {chosenParent.product_count} existing {chosenParent.name} product{chosenParent.product_count === 1 ? '' : 's'} into this subcategory
+            </label>
+          )}
+          {editRow && form.parent_id !== String(editRow.parent_id || '') && editRow.product_count > 0 && (
+            <p className="field__hint">Its {editRow.product_count} product{editRow.product_count === 1 ? '' : 's'} will move along with it.</p>
+          )}
+          <div className="field">
+            <label htmlFor="cat-slug">URL name</label>
+            <div className="prefixed"><span>/products?category=</span><input id="cat-slug" value={form.slug} onChange={set('slug')} placeholder={editRow ? editRow.slug : 'from the name'} /></div>
+            {editRow && <span className="field__hint">Changing it breaks existing links to this category.</span>}
+            {errors.slug && <div className="field__error">{errors.slug}</div>}
           </div>
-        )}
-      </form>
+          <div className="pform__toggle catform2__menu">
+            <span>Show in header menu<small>{form.parent_id ? 'Subcategories follow their parent' : 'Listed in the top navigation'}</small></span>
+            <button type="button" role="switch" aria-checked={!form.parent_id && form.show_in_menu} aria-label="Show in header menu" className="switch" disabled={!!form.parent_id} onClick={() => setForm((f) => ({ ...f, show_in_menu: !f.show_in_menu }))}><span /></button>
+          </div>
 
-      <div className="table-wrap">
-        <table className="table cattree">
-          <thead><tr><th className="table__media">Image</th><th>Name</th><th>Products</th><th>Menu</th><th>Status</th><th>Order</th><th aria-label="Actions" /></tr></thead>
-          <tbody>
-            {loading ? <tr><td colSpan={7}>Loading…</td></tr> : !rows.length ? <tr><td colSpan={7}>No categories yet.</td></tr>
-              : parents.map((p, i) => (
-                <Fragment key={p.id}>
-                  {row(p, parents, i, null)}
-                  {(childrenOf[p.id] || []).map((c, j, list) => row(c, list, j, p))}
-                </Fragment>
-              ))}
-          </tbody>
-        </table>
+          <button type="button" className="catform__more" onClick={() => setMore(!more)} aria-expanded={more}>
+            {more ? 'Hide' : 'Show'} description and SEO
+          </button>
+          {more && (
+            <>
+              <div className="field">
+                <label htmlFor="cat-desc">Description</label>
+                <textarea id="cat-desc" rows={3} value={form.description} onChange={set('description')} />
+                <span className="field__hint">Short intro shown on the category page</span>
+              </div>
+              <div className="field">
+                <label htmlFor="cat-mt">Meta title</label>
+                <input id="cat-mt" value={form.meta_title} onChange={set('meta_title')} placeholder={form.name || 'Defaults to the name'} maxLength={70} />
+                <span className="field__hint">{form.meta_title.length}/70</span>
+                {errors.meta_title && <div className="field__error">{errors.meta_title}</div>}
+              </div>
+              <div className="field">
+                <label htmlFor="cat-md">Meta description</label>
+                <textarea id="cat-md" rows={2} value={form.meta_description} onChange={set('meta_description')} maxLength={170} />
+                <span className="field__hint">{form.meta_description.length}/170</span>
+                {errors.meta_description && <div className="field__error">{errors.meta_description}</div>}
+              </div>
+            </>
+          )}
+
+          <div className="catform2__actions">
+            {(editRow || form.parent_id || form.name) && <button type="button" className="btn btn--outline" onClick={reset}>Cancel</button>}
+            <button className="btn" disabled={busy}>{busy ? 'Saving…' : editRow ? 'Save changes' : form.parent_id ? 'Add subcategory' : 'Add category'}</button>
+          </div>
+        </form>
       </div>
       <ConfirmModal
         open={!!del}

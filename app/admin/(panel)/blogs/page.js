@@ -66,7 +66,10 @@ export default function AdminBlogs() {
   return (
     <div className="panel">
       <div className="panel__head">
-        <h1>Blogs</h1>
+        <div>
+          <h1>Blogs</h1>
+          <p className="panel__sub">Articles for the store blog.</p>
+        </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <form
             className="searchbar"

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { stripHtml, truncate, finalPrice, isOnSale, SITE } from "@/lib/utils";
+import { descriptionHtml, stripHtml, truncate, finalPrice, isOnSale, SITE } from "@/lib/utils";
 import ProductGallery from "@/components/ProductGallery";
 import ProductCard from "@/components/ProductCard";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -221,7 +221,7 @@ export default async function ProductPage({ params }) {
                   </strong>
                 </div>
                 {p.description && (
-                  <p className="small text-muted mb-0">{p.description}</p>
+                  <div className="small text-muted product-desc" dangerouslySetInnerHTML={{ __html: descriptionHtml(p.description) }} />
                 )}
                 {features.length > 0 && (
                   <>

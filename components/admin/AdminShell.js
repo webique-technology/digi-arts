@@ -43,7 +43,7 @@ const SECTIONS = [
   },
 ];
 const SETTINGS = { href: '/admin/settings', label: 'Settings', icon: FiSettings };
-const NAV = [...SECTIONS.flatMap((s) => s.items), SETTINGS];
+const NAV = [...SECTIONS.flatMap((s) => s.items.map((i) => ({ ...i, group: s.title }))), SETTINGS];
 
 // Tapping anywhere on a table row opens it via the row's [data-row-open] control.
 function openRow(e) {
@@ -65,7 +65,8 @@ export default function AdminShell({ children }) {
   const [loggingOut, setLoggingOut] = useState(false);
   const mainRef = useRef(null);
   const active = (n) => (n.exact ? pathname === n.href : pathname.startsWith(n.href));
-  const current = NAV.find(active)?.label || 'Admin';
+  const currentItem = NAV.find(active);
+  const current = currentItem?.label || 'Admin';
 
   useEffect(() => {
     const root = mainRef.current;
@@ -122,7 +123,7 @@ export default function AdminShell({ children }) {
           <Image className="shell__mark" src={brandIcon} width={38} height={38} alt="" priority />
           <span className="shell__brand-text">
             <strong>Digi Art’s Store</strong>
-            <small>Store administration</small>
+            <small>Store admin</small>
           </span>
           <button className="shell__close" type="button" onClick={() => setOpen(false)} aria-label="Close menu" data-testid={TEST_IDS.adminMenuClose}><CloseIcon /></button>
         </div>
@@ -159,8 +160,8 @@ export default function AdminShell({ children }) {
           <button className="shell__menu" type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="admin-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'} data-testid={TEST_IDS.adminMenuToggle}>
             <MenuIcon /><span>Menu</span>
           </button>
-          <div className="shell__crumb"><span>Store administration</span><strong>{current}</strong></div>
-          <Link href="/" target="_blank" rel="noreferrer" className="shell__view-site">View storefront ↗</Link>
+          <div className="shell__crumb">{currentItem?.group && <><span>{currentItem.group}</span><span aria-hidden="true">/</span></>}<strong>{current}</strong></div>
+          <Link href="/" target="_blank" rel="noreferrer" className="shell__view-site"><FiExternalLink aria-hidden="true" />View store</Link>
         </header>
         {children}
       </div>
