@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { descriptionHtml } from "@/lib/utils";
 
 const DEMO_PRODUCT = {
   id: "DA-1001",
@@ -274,7 +275,7 @@ export default function ProductDetail({ product = DEMO_PRODUCT }) {
         {activeTab === "description" ? (
           <div className="da-product__detail-content">
             <h2>About this product</h2>
-            <p>{product.description}</p>
+            <div className="product-desc" dangerouslySetInnerHTML={{ __html: descriptionHtml(product.description) }} />
           </div>
         ) : (
           <div className="da-product__specifications">

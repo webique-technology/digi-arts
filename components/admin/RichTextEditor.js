@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { FiBold, FiItalic, FiLink, FiList } from 'react-icons/fi';
 
 const TOOLS = [
   { label: 'P', title: 'Paragraph', run: () => document.execCommand('formatBlock', false, 'p') },
@@ -20,8 +21,11 @@ const TOOLS = [
   { label: 'Clear', title: 'Remove formatting', run: () => document.execCommand('removeFormat') },
 ];
 
-/** Minimal WYSIWYG for blog bodies. The API sanitizes the HTML before storing it. */
-export default function RichTextEditor({ id, value, onChange }) {
+const pick = (title, icon, label = title) => ({ ...TOOLS.find((t) => t.title === title), title: label, icon });
+const COMPACT = [pick('Bold', FiBold), pick('Italic', FiItalic), pick('Bulleted list (shown as cards)', FiList, 'Bulleted list'), pick('Link', FiLink)];
+
+/** Minimal WYSIWYG for blog bodies and product descriptions. The API sanitizes the HTML before storing it. */
+export default function RichTextEditor({ id, value, onChange, compact = false, areaClass = 'blog-rich' }) {
   const ref = useRef(null);
   const [mode, setMode] = useState('visual');
 
@@ -38,20 +42,23 @@ export default function RichTextEditor({ id, value, onChange }) {
   };
 
   return (
-    <div className="rte">
+    <div className={`rte${compact ? ' rte--compact' : ''}`}>
       <div className="rte__bar" role="toolbar" aria-label="Formatting">
-        {TOOLS.map((t) => (
-          <button key={t.label} type="button" title={t.title} aria-label={t.title} style={t.style}
-            disabled={mode !== 'visual'} onMouseDown={(e) => e.preventDefault()} onClick={() => exec(t)}>
-            {t.label}
-          </button>
-        ))}
-        <button type="button" className="rte__mode" onClick={() => setMode(mode === 'visual' ? 'html' : 'visual')}>
+        {(compact ? COMPACT : TOOLS).map((t) => {
+          const Icon = compact && t.icon;
+          return (
+            <button key={t.title} type="button" title={t.title} aria-label={t.title} style={compact ? undefined : t.style}
+              disabled={mode !== 'visual'} onMouseDown={(e) => e.preventDefault()} onClick={() => exec(t)}>
+              {Icon ? <Icon aria-hidden="true" /> : t.label}
+            </button>
+          );
+        })}
+        {!compact && <button type="button" className="rte__mode" onClick={() => setMode(mode === 'visual' ? 'html' : 'visual')}>
           {mode === 'visual' ? '</> HTML' : 'Visual'}
-        </button>
+        </button>}
       </div>
       {mode === 'visual' ? (
-        <div id={id} ref={ref} className="rte__area blog-rich" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
+        <div id={id} ref={ref} className={`rte__area ${areaClass}`} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
           onInput={(e) => onChange(e.currentTarget.innerHTML)}
           onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); }} />
       ) : (

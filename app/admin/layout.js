@@ -1,14 +1,8 @@
-import { DM_Sans, Source_Serif_4 } from "next/font/google";
+import { Manrope } from "next/font/google";
 
-const sans = DM_Sans({
+const sans = Manrope({
   subsets: ["latin"],
   variable: "--font-admin-body",
-  display: "swap",
-});
-
-const serif = Source_Serif_4({
-  subsets: ["latin"],
-  variable: "--font-admin-heading",
   display: "swap",
 });
 
@@ -18,5 +12,5 @@ export const metadata = {
 };
 
 export default function AdminRoot({ children }) {
-  return <div className={`admin-root ${sans.variable} ${serif.variable}`}>{children}</div>;
+  return <div className={`admin-root ${sans.variable}`}>{children}</div>;
 }

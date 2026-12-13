@@ -105,7 +105,7 @@ export default function AdminBulkEnquiries() {
 
   return (
     <div className="panel">
-      <div className="panel__head"><h1>Bulk enquiries</h1>
+      <div className="panel__head"><div><h1>Bulk enquiries</h1><p className="panel__sub">Wholesale requests from the bulk order form.</p></div>
         <form onSubmit={(e) => { e.preventDefault(); setPage(1); setQuery(q.trim()); }} className="searchbar">
           <input placeholder="Search name, business, phone or email" aria-label="Search bulk enquiries" value={q} onChange={(e) => setQ(e.target.value)} />
           <button className="btn btn--sm">Search</button>

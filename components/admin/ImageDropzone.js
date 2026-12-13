@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import { FiChevronLeft, FiChevronRight, FiStar, FiTrash2, FiUpload } from 'react-icons/fi';
 import { IMAGE_TYPES, MAX_UPLOAD_MB, imageFileError } from '@/lib/images';
 
 const ok = (file, onReject) => {
@@ -33,35 +34,46 @@ export default function ImageDropzone({ items, onChange, primary, onPrimary, max
     if (it.key === primary) onPrimary(n[0]?.key || '');
   };
 
+  const dropProps = {
+    onDragOver: (e) => { e.preventDefault(); setDrag(true); },
+    onDragLeave: () => setDrag(false),
+    onDrop: (e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files); },
+  };
+  const browse = () => input.current?.click();
+
   return (
     <div>
-      <div
-        className={`dropzone ${drag ? 'is-drag' : ''}`} role="button" tabIndex={0}
-        onClick={() => input.current?.click()}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && input.current?.click()}
-        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files); }}
-      >
-        Drag &amp; drop images here, or click to browse<br /><small>JPG, PNG, WebP · max {MAX_UPLOAD_MB} MB each · up to {max}</small>
-        <input ref={input} type="file" accept={IMAGE_TYPES.join(',')} multiple hidden
-          onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
-      </div>
-      {items.length > 0 && (
-        <div className="thumbs">
-          {items.map((it, i) => (
-            <div key={it.key} className={`thumb ${it.key === primary ? 'is-primary' : ''}`}>
-              <img src={it.url} alt={`Preview ${i + 1}`} />
-              <div className="thumb__bar">
-                <label><input type="radio" name="primary" checked={it.key === primary} onChange={() => onPrimary(it.key)} /> Primary</label>
-                <span>
-                  <button type="button" onClick={() => move(i, -1)} aria-label="Move left">←</button>
-                  <button type="button" onClick={() => move(i, 1)} aria-label="Move right">→</button>
-                  <button type="button" onClick={() => remove(i)} aria-label="Remove image">✕</button>
-                </span>
-              </div>
-            </div>
-          ))}
+      <input ref={input} type="file" accept={IMAGE_TYPES.join(',')} multiple hidden
+        onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+      {!items.length ? (
+        <div className={`dropzone ${drag ? 'is-drag' : ''}`} role="button" tabIndex={0} onClick={browse}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && browse()} {...dropProps}>
+          <FiUpload aria-hidden="true" className="dropzone__ic" />
+          Drag &amp; drop images here, or click to browse<br /><small>JPG, PNG, WebP · max {MAX_UPLOAD_MB} MB each · up to {max}</small>
+        </div>
+      ) : (
+        <div className="mgrid">
+          {items.map((it, i) => {
+            const isPrimary = it.key === primary;
+            return (
+              <figure key={it.key} className={`mgrid__item${isPrimary ? ' is-primary' : ''}`}>
+                <img src={it.url} alt={`Image ${i + 1}`} />
+                {isPrimary && <span className="mgrid__badge">Primary</span>}
+                <div className="mgrid__bar">
+                  {!isPrimary && <button type="button" onClick={() => onPrimary(it.key)} aria-label={`Make image ${i + 1} the primary image`} title="Make primary"><FiStar aria-hidden="true" /></button>}
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move image ${i + 1} left`} title="Move left"><FiChevronLeft aria-hidden="true" /></button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={`Move image ${i + 1} right`} title="Move right"><FiChevronRight aria-hidden="true" /></button>
+                  <button type="button" className="is-danger" onClick={() => remove(i)} aria-label={`Remove image ${i + 1}`} title="Remove"><FiTrash2 aria-hidden="true" /></button>
+                </div>
+              </figure>
+            );
+          })}
+          {items.length < max && (
+            <button type="button" className={`mgrid__add${drag ? ' is-drag' : ''}`} onClick={browse} {...dropProps}>
+              <FiUpload aria-hidden="true" />
+              <span>Add</span>
+            </button>
+          )}
         </div>
       )}
     </div>

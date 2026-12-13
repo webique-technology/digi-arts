@@ -95,6 +95,10 @@ export default function AdminLogin() {
     <div className="login">
       <aside className="login__brand">
         <Logo className="login__logo" />
+        <div className="login__pitch">
+          <strong>Store admin</strong>
+          <span>Orders, products, banners and enquiries in one place.</span>
+        </div>
       </aside>
 
       <main className="login__panel">
@@ -210,8 +214,7 @@ export default function AdminLogin() {
 
           <button
             type="submit"
-            className="btn btn-primary"
-            style={{ width: "100%", padding: "0.95rem" }}
+            className="btn btn-primary login__submit"
             disabled={busy}
             data-testid={TEST_IDS?.adminLoginSubmit}
           >
