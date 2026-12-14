@@ -2536,3 +2536,9 @@
     margin-bottom: 0;
   }
 }
+
+// Placeholder for images that failed to load (components/ImageFallback.js)
+img.img-fallback {
+  background: #f1ede8;
+  object-fit: contain !important;
+}

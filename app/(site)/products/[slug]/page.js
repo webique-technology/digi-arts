@@ -12,6 +12,9 @@ import ProductBuyBox from "@/components/ProductBuyBox";
 
 export const revalidate = 15;
 
+// Image URLs may already be absolute (R2 image Worker) or site-relative
+const absoluteUrl = (u) => (!u || /^https?:/.test(u) ? u : `${SITE || ""}${u}`);
+
 function resolveImagePath(img) {
   const rawPath = img && typeof img === "object" ? img.image_path || img.src : img;
   return typeof rawPath === "string" ? imageUrl(rawPath) : "";
@@ -62,7 +65,7 @@ export async function generateMetadata({ params }) {
     openGraph: {
       title,
       description,
-      images: [{ url: `${SITE || ""}${mainImageUrl}` }],
+      images: [{ url: absoluteUrl(mainImageUrl) }],
     },
     twitter: { card: "summary_large_image", title, description },
   };
@@ -83,7 +86,9 @@ export default async function ProductPage({ params }) {
     ? p.images
     : p.primary_image
       ? [{ image_path: p.primary_image, variants: p.primary_image_variants }]
-      : [{ image_path: p.image }];
+      : p.image
+        ? [{ image_path: p.image }]
+        : [];
 
   const productImages = rawList.map((item, index) => {
     const rawPath = typeof item === "object" ? item.image_path : item;
@@ -116,7 +121,7 @@ export default async function ProductPage({ params }) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: title,
-    image: productImages.map((i) => `${SITE || ""}${i.image_path}`),
+    image: productImages.map((i) => absoluteUrl(i.image_path)),
     description: stripHtml(p.description || ""),
     sku: String(p.id),
     ...(categoryName && { category: [categoryName, p.subcategory_name].filter(Boolean).join(" > ") }),

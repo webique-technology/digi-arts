@@ -27,6 +27,11 @@ module.exports = {
     ];
   },
   images: {
-    remotePatterns: [{ protocol: new URL(BACKEND).protocol.replace(':', ''), hostname: new URL(BACKEND).hostname, port: new URL(BACKEND).port }],
+    remotePatterns: [
+      { protocol: new URL(BACKEND).protocol.replace(':', ''), hostname: new URL(BACKEND).hostname, port: new URL(BACKEND).port },
+      ...(process.env.NEXT_PUBLIC_IMAGE_BASE_URL
+        ? [{ protocol: 'https', hostname: new URL(process.env.NEXT_PUBLIC_IMAGE_BASE_URL).hostname }]
+        : []),
+    ],
   },
 };

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { smallImage } from '@/lib/images';
+import { apiUrl } from '@/lib/api';
 import ProductSearch from './ProductSearch';
 
 const MAX_QTY = 100000;
@@ -89,7 +90,8 @@ export default function BulkOrderForm({ selectedProduct: initialProduct }) {
     setSubmitting(true);
 
     try {
-      const response = await fetch('/api/bulk-enquiries', {
+      const response = await fetch(apiUrl('/bulk-enquiries'), {
+        credentials: 'include',
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

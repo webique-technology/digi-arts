@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Container, Row, Col, Form } from "react-bootstrap";
 import { useCart } from "./CartProvider";
-import { apiFetch, imageUrl } from "@/lib/api";
+import { apiFetch, apiUrl, imageUrl } from "@/lib/api";
 import { rupee, shippingFor, onlyDigits, quantityLineTotal } from "@/lib/utils";
 import {
   FaQuestionCircle,
@@ -102,7 +102,8 @@ export default function CheckoutFlow() {
     setCouponBusy(true);
     if (!silent) setCouponMsg("");
     try {
-      const res = await fetch("/api/coupons/validate", {
+      const res = await fetch(apiUrl("/coupons/validate"), {
+        credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: c, subtotal: sub }),
@@ -185,7 +186,8 @@ export default function CheckoutFlow() {
         localStorage.setItem(SAVED, JSON.stringify(f));
       }
 
-      const res = await fetch("/api/orders", {
+      const res = await fetch(apiUrl("/orders"), {
+        credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import FormField from "./FormField";
+import { apiUrl } from "@/lib/api";
 import { TEST_IDS } from "./testIds";
 
 export default function ContactForm() {
@@ -45,7 +46,8 @@ export default function ContactForm() {
         email: f.email.trim(),
         message: f.message.trim(),
       };
-      const res = await fetch("/api/contact", {
+      const res = await fetch(apiUrl("/contact"), {
+        credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
