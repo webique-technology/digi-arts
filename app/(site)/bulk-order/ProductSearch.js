@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { smallImage } from '@/lib/images';
+import { apiUrl } from '@/lib/api';
 
 export default function ProductSearch({ onSelect }) {
   const [q, setQ] = useState('');
@@ -19,7 +20,7 @@ export default function ProductSearch({ onSelect }) {
       const qs = new URLSearchParams({ limit: 12, sort: 'name_asc' });
       if (q.trim()) qs.set('q', q.trim());
       try {
-        const res = await fetch(`/api/products?${qs}`);
+        const res = await fetch(apiUrl(`/products?${qs}`));
         const json = await res.json();
         setRows(json.data || []);
         setActive(0);

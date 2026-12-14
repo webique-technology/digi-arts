@@ -176,10 +176,12 @@ export default function ProductGallery({
   if (!mediaList.length) {
     return (
       <div
-        className="gallery__main skeleton"
+        className="gallery__main rounded-2 bg-body-tertiary d-flex align-items-center justify-content-center text-muted small"
         role="img"
-        aria-label="No media available"
-      />
+        aria-label={`${title}: no photo available`}
+      >
+        No photo yet
+      </div>
     );
   }
 

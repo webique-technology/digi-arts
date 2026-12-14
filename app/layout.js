@@ -2,6 +2,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "@/styles/globals.scss";
 import { SITE } from "@/lib/utils";
+import ImageFallback from "@/components/ImageFallback";
 
 const body = Inter({
   subsets: ["latin"],
@@ -30,7 +31,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${heading.variable} ${body.variable}`}>
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        <ImageFallback />
+      </body>
     </html>
   );
 }

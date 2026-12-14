@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Container, Row, Col, Form } from "react-bootstrap";
 import { FaFacebookF, FaInstagram, FaTwitter, FaYoutube } from "react-icons/fa";
 import { HiOutlineMail, HiOutlinePhone } from "react-icons/hi";
+import { apiUrl } from "@/lib/api";
 import Logo from "./Logo"; // Or replace with <Image src="/images/logo.png" ... />
 
 export default function Footer() {
@@ -18,7 +19,8 @@ export default function Footer() {
     setBusy(true);
     setMsg(null);
     try {
-      const res = await fetch("/api/newsletter", {
+      const res = await fetch(apiUrl("/newsletter"), {
+        credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim() }),

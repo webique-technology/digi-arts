@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ArrowRight } from './Icons';
+import { apiUrl } from '@/lib/api';
 
 export default function NewsletterForm() {
   const [email, setEmail] = useState('');
@@ -10,7 +11,7 @@ export default function NewsletterForm() {
   async function submit(e) {
     e.preventDefault(); setBusy(true); setMsg(null);
     try {
-      const res = await fetch('/api/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      const res = await fetch(apiUrl('/newsletter'), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok || j.success === false) throw new Error(j.message || 'Could not subscribe right now');
       setMsg({ ok: true, text: 'Thanks for subscribing!' }); setEmail('');
