@@ -5442,3 +5442,9 @@ $bestat: (
     }
   }
 }
+
+.table__thumb,
+.catthumb {
+  max-width: none;
+  flex-shrink: 0;
+}
