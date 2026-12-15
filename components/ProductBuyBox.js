@@ -73,13 +73,12 @@ export default function ProductBuyBox({
 
   <div className="delivery-info-content">
     <span className="delivery-info-title">
-      Delivery Charges
+      Free Delivery
     </span>
-    <small>Shipping charges apply per order</small>
   </div>
 
   <span className="delivery-info-price">
-    ₹50
+    ₹0.0
   </span>
 </div>
 
