@@ -662,7 +662,7 @@ export default function CheckoutFlow() {
               {/* ================= RIGHT COLUMN: Order Summary & Trust ================= */}
               <Col md={5} xl={5} className="ps-lg-4">
                 <div
-                  className="checkout-summary-sticky sticky-top"
+                  className="checkout-summary-sticky sticky-top z-2"
                   style={{ top: "30px" }}
                 >
                   {/* Items List */}

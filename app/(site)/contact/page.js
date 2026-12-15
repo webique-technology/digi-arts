@@ -5,6 +5,8 @@ import {
   HiOutlineClock,
   HiOutlinePhone,
   HiOutlineMail,
+  HiOutlineReceiptTax,
+  HiReceiptTax,
 } from "react-icons/hi";
 import { FaWhatsapp, FaFacebookF, FaInstagram } from "react-icons/fa";
 
@@ -45,7 +47,7 @@ export default function ContactPage() {
                   Please feel free to visit and experience the beauty.
                 </p>
                 <h1 className="contact-store-info__title fw-bold mb-4">
-                  Digi Arts Store
+                  Craft house ( Digi Arts Store )
                 </h1>
 
                 <div className="contact-store-info__details d-flex flex-column gap-3 mb-4">
@@ -53,7 +55,7 @@ export default function ContactPage() {
                   <div className="d-flex align-items-start gap-3">
                     <HiOutlineLocationMarker className="contact-store-info__icon text-danger flex-shrink-0 fs-5 mt-1" />
                     <p className="mb-0 text-secondary small lh-base">
-                      <strong>Digi Arts Studio & Office:</strong> Panchavati,
+                      Panchavati,
                       Near Ramkund, Nashik, Maharashtra 422003
                     </p>
                   </div>
@@ -86,6 +88,12 @@ export default function ContactPage() {
                     >
                       digiartsstore@gmail.com
                     </a>
+                  </div>
+                  <div className="d-flex align-items-start gap-3">
+                    <HiOutlineReceiptTax className="contact-store-info__icon text-danger flex-shrink-0 fs-5 mt-1" />
+                    <p className="mb-0 text-secondary small lh-base">
+                     <span className="fw-semibold">GST:</span> 27AEXPD4198R2ZA
+                    </p>
                   </div>
                 </div>
 
