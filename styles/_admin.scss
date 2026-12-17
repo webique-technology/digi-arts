@@ -1136,44 +1136,47 @@ $a-ctl: 10px;
   }
 }
 
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  // Above .drawer-backdrop (1000): confirmations open from inside the order drawer
-  z-index: 1100;
-  padding: v.$space-3;
-}
-
-// Bootstrap's .modal (display:none, fixed, full-screen) also matches this class
-.modal-backdrop > .modal {
-  display: block;
-  position: relative;
-  top: auto;
-  left: auto;
-  height: auto;
-  z-index: auto;
-}
-
-.modal {
-  background: #fff;
-  border-radius: v.$radius;
-  padding: v.$space-4;
-  max-width: 420px;
-  width: 100%;
-
-  h3 {
-    margin-bottom: 0.5rem;
+// Scoped: the storefront uses Bootstrap modals, which share these class names
+.admin-root {
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    // Above .drawer-backdrop (1000): confirmations open from inside the order drawer
+    z-index: 1100;
+    padding: v.$space-3;
   }
 
-  &__actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    margin-top: v.$space-3;
+  // Bootstrap's .modal (display:none, fixed, full-screen) also matches this class
+  .modal-backdrop > .modal {
+    display: block;
+    position: relative;
+    top: auto;
+    left: auto;
+    height: auto;
+    z-index: auto;
+  }
+
+  .modal {
+    background: #fff;
+    border-radius: v.$radius;
+    padding: v.$space-4;
+    max-width: 420px;
+    width: 100%;
+
+    h3 {
+      margin-bottom: 0.5rem;
+    }
+
+    &__actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: v.$space-3;
+    }
   }
 }
 
@@ -2610,11 +2613,11 @@ $bestat: (
 }
 
 
-.modal-backdrop > .modal.enqmodal {
+.admin-root .modal-backdrop > .modal.enqmodal {
   display: flex;
 }
 
-.enqmodal {
+.admin-root .enqmodal {
   flex-direction: column;
   max-width: 640px;
   max-height: min(88vh, 760px);
