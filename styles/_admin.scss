@@ -1143,7 +1143,8 @@ $a-ctl: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 150;
+  // Above .drawer-backdrop (1000): confirmations open from inside the order drawer
+  z-index: 1100;
   padding: v.$space-3;
 }
 
@@ -1290,11 +1291,24 @@ $a-ctl: 10px;
   }
 
   &__switch {
-    display: none;
     width: 100%;
     border: 0;
     background: none;
     color: $a-accent;
+  }
+
+  &__resend {
+    margin-top: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $a-accent;
+    font-size: 0.85rem;
+
+    &:disabled {
+      color: $a-muted;
+      cursor: default;
+    }
   }
 }
 
@@ -5448,3 +5462,17 @@ $bestat: (
   max-width: none;
   flex-shrink: 0;
 }
+
+.pay {
+  display: inline-block;
+  margin-top: 2px;
+  font-weight: 600;
+  &--paid { color: #0e7041; }
+  &--review, &--pending { color: #b26a00; }
+  &--failed, &--expired { color: #b42318; }
+  &--cod { color: #6b7280; font-weight: 500; }
+}
+
+.pay--refund-completed { color: #0e7041; }
+.pay--refund-pending, .pay--refund-initiating { color: #b26a00; }
+.pay--refund-failed { color: #b42318; }

@@ -1,0 +1,154 @@
+// Courier tracking timeline, shared by the admin order drawer and the account orders page
+.shiptrack {
+  margin-top: 0.6rem;
+
+  &__status {
+    display: inline-block;
+    margin: 0 0 0.3rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: normal;
+
+    &--transit { background: #fff4ed; color: #c2410c; }
+    &--delivered { background: #ebfbee; color: #1f7a4d; }
+    &--returned { background: #f1f3f5; color: #5c636a; }
+  }
+
+  &__route {
+    margin: 0 0 0.5rem;
+    color: #7a6a60;
+    font-size: 0.8rem;
+  }
+
+  &__events {
+    margin: 0;
+    padding: 0 0 0 1.1rem;
+    list-style: none;
+    border-left: 2px solid #ece3d9;
+
+    li {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      padding: 0 0 0.75rem;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0.3rem;
+        left: calc(-1.1rem - 6px);
+        width: 10px;
+        height: 10px;
+        border: 2px solid #e1d6ca;
+        border-radius: 50%;
+        background: #fff;
+      }
+
+      &.is-latest::before {
+        border-color: #c8452d;
+        background: #c8452d;
+      }
+
+      &:last-child { padding-bottom: 0; }
+
+      small {
+        color: #7a6a60;
+        font-size: 0.74rem;
+      }
+    }
+  }
+
+  &__desc {
+    color: #231915;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  &__branch {
+    margin: 0.7rem 0 0;
+    padding: 0.6rem 0.75rem;
+    border-radius: 10px;
+    background: #f7f4f0;
+    color: #3b2e27;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  &__empty {
+    margin: 0.5rem 0 0;
+    color: #7a6a60;
+    font-size: 0.84rem;
+  }
+
+  &__proofbtn {
+    align-self: flex-start;
+    margin-top: 0.35rem;
+    gap: 0.35rem;
+  }
+
+  &__proof {
+    display: block;
+    max-width: 100%;
+    max-height: 260px;
+    margin-top: 0.4rem;
+    border: 1px solid #ece3d9;
+    border-radius: 8px;
+  }
+
+  &__checked {
+    display: block;
+    margin-top: 0.6rem;
+    color: #a99a8f;
+    font-size: 0.72rem;
+  }
+}
+
+.shipform {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  input {
+    flex: 1 1 160px;
+    min-width: 0;
+    min-height: 34px;
+    padding: 0 0.7rem;
+    border: 1px solid #e1d6ca;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.86rem;
+  }
+}
+
+.shiphead {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  p { flex: 1; }
+}
+
+.shiphint {
+  margin-top: 0.5rem !important;
+  color: #7a6a60 !important;
+  font-size: 0.78rem !important;
+}
+
+.is-spinning {
+  animation: ship-spin 0.8s linear infinite;
+}
+
+@keyframes ship-spin {
+  to { transform: rotate(360deg); }
+}
+
+.account-order-card__tracking {
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border: 1px solid #f0ece6;
+  border-radius: 10px;
+}

@@ -19,6 +19,7 @@ import {
 import { SiVisa, SiMastercard } from "react-icons/si";
 import Logo from "./Logo";
 import { INDIAN_STATES as STATES } from "@/lib/states";
+import { idempotencyKeyFor, resetCheckoutAttempt, saveOrderToken, isPhonePePayPage } from "@/lib/payments";
 
 
 const SAVED = "Digi Art’s Store_customer";
@@ -35,13 +36,13 @@ const EMPTY_FORM = {
   pincode: "",
   phone: "",
   saveInfo: false,
-  paymentMethod: "razorpay", // 'razorpay' | 'phonepe' | 'cod'
+  paymentMethod: "phonepe", // 'phonepe' | 'cod'
   billingAddress: "same", // 'same' | 'different'
 };
 
 export default function CheckoutFlow() {
   const router = useRouter();
-  const { items, ready, subtotal, clear, hasPreviewItems } = useCart();
+  const { items, ready, subtotal, clear, remove, hasPreviewItems } = useCart();
 
   const [f, setF] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -61,7 +62,7 @@ export default function CheckoutFlow() {
       saved = JSON.parse(localStorage.getItem(SAVED) || "null");
     } catch {}
     if (saved) {
-      setF((cur) => ({ ...cur, ...saved }));
+      setF((cur) => ({ ...cur, ...saved, paymentMethod: "phonepe" }));
       return;
     }
     apiFetch("/auth/session")
@@ -87,6 +88,13 @@ export default function CheckoutFlow() {
         );
       })
       .catch(() => {});
+  }, []);
+
+  // Coming back from PhonePe with the browser's back button restores this page mid-submit
+  useEffect(() => {
+    const onShow = (e) => e.persisted && setBusy(false);
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
   const handleChange = (k) => (e) => {
@@ -163,6 +171,7 @@ export default function CheckoutFlow() {
 
   const handleSubmitOrder = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setFormError("");
 
     if (!validateForm()) {
@@ -171,54 +180,85 @@ export default function CheckoutFlow() {
     }
 
     setBusy(true);
+    let leaving = false;
 
     try {
       const payload = {
-        ...f,
         customer_name: `${f.firstName} ${f.lastName}`.trim(),
+        email: f.email,
         phone: onlyDigits(f.phone).slice(-10),
+        address: f.address,
+        city: f.city,
+        state: f.state,
+        pincode: f.pincode,
+        payment_method: f.paymentMethod,
         coupon_code: coupon?.code || "",
         items: items.map((i) => ({ id: i.id, qty: i.qty })),
-        total,
       };
 
       if (f.saveInfo) {
         localStorage.setItem(SAVED, JSON.stringify(f));
       }
 
-      const res = await fetch(apiUrl("/orders"), {
-        credentials: "include",
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const json = await res.json().catch(() => ({}));
-
-      // Demo fallback in case backend is offline
-      if (!res.ok && !json.success) {
-        sessionStorage.setItem(
-          "Digi Art’s Store_last_order",
-          JSON.stringify({
-            id: `ORD-${Date.now().toString().slice(-6)}`,
-            name: `${f.firstName} ${f.lastName}`,
-            total,
-            items,
-          }),
-        );
-      } else {
-        sessionStorage.setItem(
-          "Digi Art’s Store_last_order",
-          JSON.stringify(json.data),
-        );
+      const key = idempotencyKeyFor(payload);
+      let res;
+      let json = {};
+      // 409 + retry: an earlier submit of this same checkout is still opening the PhonePe order
+      for (let attempt = 0; attempt < 4; attempt++) {
+        res = await fetch(apiUrl("/orders"), {
+          credentials: "include",
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+          body: JSON.stringify(payload),
+        });
+        json = await res.json().catch(() => ({}));
+        if (!(res.status === 409 && json.data?.retry)) break;
+        await new Promise((r) => setTimeout(r, 1500));
       }
 
+      const data = json.data || {};
+      if (data.order_number && data.access_token) saveOrderToken(data.order_number, data.access_token);
+
+      if (!res.ok || json.success === false) {
+        if (res.status === 422 && Array.isArray(data?.unavailable)) {
+          const gone = items.filter((i) => data.unavailable.includes(String(i.id)));
+          gone.forEach((i) => remove(i));
+          if (gone.length) {
+            throw new Error(
+              `${gone.map((i) => i.title).join(", ")} ${gone.length > 1 ? "are" : "is"} no longer available and ${gone.length > 1 ? "were" : "was"} removed from your cart. Please review your order and press Pay now again.`,
+            );
+          }
+        }
+        if (res.status === 422 && data && typeof data === "object" && !data.order_number) setErrors((cur) => ({ ...cur, ...data }));
+        throw new Error(data?.payment_method || json.message || "Could not place your order. Please try again.");
+      }
+
+      if (data.payment_method === "phonepe") {
+        if (data.payment_status === "pending" && isPhonePePayPage(data.redirect_url)) {
+          leaving = true;
+          window.location.assign(data.redirect_url);
+          return;
+        }
+        if (data.payment_status === "failed" || data.payment_status === "expired") {
+          resetCheckoutAttempt();
+          throw new Error("Your previous payment did not go through. Press Pay now to try again.");
+        }
+        router.push(`/payment/status?order=${encodeURIComponent(data.order_number)}`);
+        return;
+      }
+
+      sessionStorage.setItem(
+        "Digi Art’s Store_last_order",
+        JSON.stringify({ ...data, name: payload.customer_name, phone: payload.phone }),
+      );
+      resetCheckoutAttempt();
       clear();
       router.push("/order-success");
     } catch (err) {
       setFormError(err.message || "Failed to process order. Please try again.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
-      setBusy(false);
+      if (!leaving) setBusy(false);
     }
   };
 
@@ -463,53 +503,7 @@ export default function CheckoutFlow() {
                     </p>
 
                     <div className="payment-options border rounded-3 overflow-hidden">
-                      {/* Option 1: Razorpay */}
-                      <div
-                        className={`payment-option-header p-3 border-bottom d-flex align-items-center justify-content-between cursor-pointer ${
-                          f.paymentMethod === "razorpay"
-                            ? "bg-light-green border-success border-2"
-                            : "bg-white"
-                        }`}
-                        onClick={() =>
-                          setF((prev) => ({
-                            ...prev,
-                            paymentMethod: "razorpay",
-                          }))
-                        }
-                      >
-                        <Form.Check
-                          type="radio"
-                          id="pay-razorpay"
-                          name="paymentMethod"
-                          label={
-                            <span className="fw-semibold small ms-1 text-dark">
-                              Razorpay Secure (UPI, Card, Int'l Card, Apple Pay)
-                            </span>
-                          }
-                          checked={f.paymentMethod === "razorpay"}
-                          onChange={() => {}}
-                          className="m-0"
-                        />
-                        <div className="d-flex align-items-center gap-1">
-                          <span className="badge bg-light text-dark border px-1">
-                            UPI
-                          </span>
-                          <SiVisa className="text-primary fs-5" />
-                          <SiMastercard className="text-danger fs-5" />
-                          <span className="badge bg-light text-secondary border px-1">
-                            +17
-                          </span>
-                        </div>
-                      </div>
-
-                      {f.paymentMethod === "razorpay" && (
-                        <div className="p-3 bg-light text-center small text-muted border-bottom">
-                          You'll be redirected to Razorpay Secure (UPI, Card,
-                          Int'l Card, Apple Pay) to complete your purchase.
-                        </div>
-                      )}
-
-                      {/* Option 2: PhonePe */}
+                      {/* PhonePe is the only online gateway wired to the API */}
                       <div
                         className={`payment-option-header p-3 border-bottom d-flex align-items-center justify-content-between cursor-pointer ${
                           f.paymentMethod === "phonepe"
@@ -555,34 +549,6 @@ export default function CheckoutFlow() {
                         </div>
                       )}
 
-                      {/* Option 3: Cash On Delivery */}
-                      {/* <div
-                        className={`payment-option-header p-3 d-flex align-items-center justify-content-between cursor-pointer ${
-                          f.paymentMethod === "cod"
-                            ? "bg-light-green border-success border-2"
-                            : "bg-white"
-                        }`}
-                        onClick={() =>
-                          setF((prev) => ({ ...prev, paymentMethod: "cod" }))
-                        }
-                      >
-                        <Form.Check
-                          type="radio"
-                          id="pay-cod"
-                          name="paymentMethod"
-                          label={
-                            <span className="fw-semibold small ms-1 text-dark">
-                              Cash on Delivery (COD)
-                            </span>
-                          }
-                          checked={f.paymentMethod === "cod"}
-                          onChange={() => {}}
-                          className="m-0"
-                        />
-                        <span className="badge bg-light text-dark border px-2 py-1">
-                          Pay on delivery
-                        </span>
-                      </div> */}
                     </div>
                   </div>
 
@@ -654,7 +620,7 @@ export default function CheckoutFlow() {
                       borderColor: "#0e7041",
                     }}
                   >
-                    {busy ? "Processing Order…" : "Pay now"}
+                    {busy ? (f.paymentMethod === "phonepe" ? "Redirecting to PhonePe…" : "Processing Order…") : "Pay now"}
                   </button>
                 </Form>
               </Col>
