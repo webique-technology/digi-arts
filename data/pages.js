@@ -9,7 +9,7 @@ export const PAGES = {
       ],
       [
         "How can I pay?",
-        "Right now we accept Cash on Delivery. Our team calls to confirm every order before dispatch.",
+        "We accept prepaid orders through PhonePe: UPI, debit and credit cards, and net banking. Your order is confirmed as soon as the payment goes through.",
       ],
       [
         "Is shipping free?",

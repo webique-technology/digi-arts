@@ -4,6 +4,7 @@ import { useState } from "react";
 import { adminFetch, setCsrf } from "@/lib/api";
 import Logo from "@/components/Logo";
 import { TEST_IDS } from "@/components/testIds";
+import useCountdown, { formatWait } from "@/lib/useCountdown";
 
 export default function AdminLogin() {
   const [mode, setMode] = useState("password");
@@ -17,6 +18,7 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [wait, startWait] = useCountdown();
 
   const switchMode = () => {
     setMode(mode === "password" ? "otp" : "password");
@@ -25,6 +27,7 @@ export default function AdminLogin() {
     setInfo("");
     setOtpSent(false);
     setOtp("");
+    startWait(0);
   };
 
   const finishLogin = (r) => {
@@ -34,6 +37,7 @@ export default function AdminLogin() {
   };
 
   const showError = (err) => {
+    if (err.status === 429 && err.errors?.retry_after) startWait(err.errors.retry_after);
     if (err.status === 401) setError(mode === "otp" ? "Invalid mobile number or OTP" : "Invalid email or password");
     else if (err.status === 422) setError(err.message || "Please check your login details");
     // The Next.js proxy answers 500 when the API is down
@@ -71,13 +75,30 @@ export default function AdminLogin() {
       }
 
       if (!otpSent) {
-        await adminFetch("/admin/otp/send", { method: "POST", body: { phone } });
-        setOtpSent(true);
-        setInfo(`OTP sent to +91 ${phone}`);
+        await sendOtp();
       } else {
         finishLogin(await adminFetch("/admin/otp/verify", { method: "POST", body: { phone, otp } }));
         return;
       }
+    } catch (err) {
+      showError(err);
+    }
+    setBusy(false);
+  }
+
+  async function sendOtp() {
+    const r = await adminFetch("/admin/otp/send", { method: "POST", body: { phone } });
+    setOtpSent(true);
+    setOtp("");
+    setInfo(`OTP sent to +91 ${phone}`);
+    startWait(r.data?.resend_after || 30);
+  }
+
+  async function resend() {
+    setError("");
+    setBusy(true);
+    try {
+      await sendOtp();
     } catch (err) {
       showError(err);
     }
@@ -207,6 +228,9 @@ export default function AdminLogin() {
                     />
                   </div>
                   {fieldError("otp")}
+                  <button type="button" className="login__resend" onClick={resend} disabled={busy || wait > 0}>
+                    {wait > 0 ? `Resend OTP in ${formatWait(wait)}` : "Resend OTP"}
+                  </button>
                 </div>
               )}
             </>

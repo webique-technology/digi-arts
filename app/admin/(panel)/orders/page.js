@@ -6,14 +6,30 @@ import { smallImage } from '@/lib/images';
 import { formatPrice } from '@/lib/utils';
 import { useAdmin } from '@/components/admin/AdminProvider';
 import ConfirmModal from '@/components/admin/ConfirmModal';
+import ShipmentCard from '@/components/admin/ShipmentCard';
 
 const STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 const FLOW = ['new', 'confirmed', 'shipped', 'delivered'];
 const TABS = [['', 'All'], ...STATUSES.map((s) => [s, s[0].toUpperCase() + s.slice(1)])];
 const NEXT_LABEL = { new: 'Confirm order', confirmed: 'Mark as shipped', shipped: 'Mark as delivered' };
+const awbOf = (o) => o.shipment?.awb;
 const toDate = (d) => new Date(String(d).replace(' ', 'T'));
 const fmtDate = (d) => toDate(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 const fmtTime = (d) => toDate(d).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+const PAY_STATUS = { paid: 'Paid', review: 'Needs review', pending: 'Awaiting payment', failed: 'Failed', expired: 'Expired' };
+const PAY_MODE = { UPI_INTENT: 'UPI', UPI_COLLECT: 'UPI', UPI_QR: 'UPI QR', CARD: 'Card', NET_BANKING: 'Net banking' };
+const isOnline = (o) => o.payment_method === 'phonepe';
+const isPaidOnline = (o) => isOnline(o) && o.payment_status === 'paid';
+// Paid online orders are cancelled only through Cancel & refund, so the money goes back
+const statusOptions = (o) => (isPaidOnline(o) ? STATUSES.filter((s) => s !== 'cancelled') : STATUSES);
+const REFUND_STATE = { INITIATING: 'Sending to PhonePe', PENDING: 'Processing', COMPLETED: 'Refunded', FAILED: 'Failed' };
+const payLabel = (o) => (isOnline(o) ? `PhonePe · ${PAY_STATUS[o.payment_status] || o.payment_status}` : 'Cash on delivery');
+// The PhonePe order that was paid, else the latest attempt
+const phonePeAttempt = (o) => {
+  const attempts = o.payment?.attempts || [];
+  return attempts.find((a) => a.merchant_order_id === o.payment?.merchant_order_id) || attempts[attempts.length - 1] || null;
+};
 
 function Thumbs({ items = [] }) {
   const shown = items.slice(0, 3);
@@ -71,6 +87,24 @@ export default function AdminOrders() {
     } catch (e) { onError(e); load(); }
   };
 
+  const [refundBusy, setRefundBusy] = useState(false);
+  const refundAction = async (path) => {
+    setRefundBusy(true);
+    try {
+      const r = await adminFetch(`/admin/orders/${detail.id}/${path}`, { method: 'POST' });
+      setDetail(r.data);
+      toast(r.message || 'Refund updated');
+      load();
+    } catch (e) { onError(e); } finally { setRefundBusy(false); }
+  };
+  const cancelAndRefund = () => refundAction('cancel-refund');
+  const retryRefund = () => refundAction('refund/retry');
+
+  const shipmentUpdated = (o) => {
+    setDetail(o);
+    setSt((s) => ({ ...s, rows: s.rows.map((r) => (r.id === o.id ? o : r)) }));
+  };
+
   const counts = st.meta.counts || {};
   const total = Number(st.meta.total) || 0;
   const from = total ? (page - 1) * 12 + 1 : 0;
@@ -82,7 +116,7 @@ export default function AdminOrders() {
       <div className="panel__head">
         <div>
           <h1>Orders</h1>
-          <p className="panel__sub">Confirm, ship and track every order. Payment is cash on delivery.</p>
+          <p className="panel__sub">Confirm, ship and track every order. Online orders appear here once PhonePe confirms the payment.</p>
         </div>
       </div>
       <div className="listbar">
@@ -108,11 +142,12 @@ export default function AdminOrders() {
                   <td><strong>{o.order_number}</strong><br /><small>{fmtDate(o.created_at)} · {fmtTime(o.created_at)}</small></td>
                   <td>{o.customer_name}<br /><small><a href={`tel:+91${o.phone}`} >+91 {o.phone}</a></small></td>
                   <td><span className="oitems"><Thumbs items={o.items} /><small>{o.items_count} {o.items_count === 1 ? 'item' : 'items'}</small></span></td>
-                  <td><strong>{formatPrice(o.total)}</strong>{o.coupon_code && <><br /><small>{o.coupon_code}</small></>}</td>
+                  <td><strong>{formatPrice(o.total)}</strong><br /><small className={`pay pay--${isOnline(o) ? o.payment_status : 'cod'}`}>{payLabel(o)}</small>{o.coupon_code && <><br /><small>{o.coupon_code}</small></>}</td>
                   <td>
                     <select className={`status status--${o.status}`} value={o.status} onChange={(e) => change(o.id, e.target.value)} disabled={o.status === 'cancelled'} aria-label={`Status of ${o.order_number}`}>
-                      {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                      {statusOptions(o).map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
+                    {awbOf(o) && <><br /><small>AWB {awbOf(o)}</small></>}
                   </td>
                   <td className="table__go"><button className="icb" onClick={() => open(o.id)} data-row-open aria-label={`View order ${o.order_number}`}><FiChevronRight aria-hidden="true" /></button></td>
                 </tr>))}
@@ -158,7 +193,7 @@ export default function AdminOrders() {
                   </ol>
                   <div className="drawer__status">
                     <select className="drawer__select" value={detail.status} onChange={(e) => change(detail.id, e.target.value)} aria-label="Order status">
-                      {STATUSES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
+                      {statusOptions(detail).map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
                     </select>
                     {NEXT_LABEL[detail.status] && (
                       <button className="btn" onClick={() => change(detail.id, FLOW[stepAt + 1])}>{NEXT_LABEL[detail.status]}</button>
@@ -180,6 +215,45 @@ export default function AdminOrders() {
               <section className="dcard">
                 <h3>Ship to</h3>
                 <p>{detail.address}<br />{detail.city}, {detail.state} {detail.pincode}</p>
+              </section>
+
+              <ShipmentCard order={detail} onUpdated={shipmentUpdated} toast={toast} onError={onError} />
+
+              <section className="dcard">
+                <h3>Payment</h3>
+                {isOnline(detail) ? (() => {
+                  const a = phonePeAttempt(detail);
+                  const p = detail.payment || {};
+                  return (
+                    <dl className="dtotals">
+                      <div><dt>Method</dt><dd>PhonePe{p.mode ? ` · ${PAY_MODE[p.mode] || p.mode}` : ''}</dd></div>
+                      <div><dt>Status</dt><dd>{PAY_STATUS[detail.payment_status] || detail.payment_status}</dd></div>
+                      {p.amount_paise != null && <div><dt>Amount paid</dt><dd>{formatPrice(p.amount_paise / 100)}</dd></div>}
+                      {a?.phonepe_order_id && <div><dt>PhonePe order ID</dt><dd><code>{a.phonepe_order_id}</code></dd></div>}
+                      {a?.merchant_order_id && <div><dt>Merchant order ID</dt><dd><code>{a.merchant_order_id}</code></dd></div>}
+                      {p.transaction_id && <div><dt>Transaction ID</dt><dd><code>{p.transaction_id}</code></dd></div>}
+                      {p.paid_at && <div><dt>Paid on</dt><dd>{fmtDate(p.paid_at)} at {fmtTime(p.paid_at)}</dd></div>}
+                      {p.error_code && <div><dt>Note</dt><dd>{p.error_code === 'AMOUNT_MISMATCH' ? 'Amount charged does not match the order total' : p.error_code}</dd></div>}
+                      {detail.refund?.state && (
+                        <>
+                          <div><dt>Refund</dt><dd><span className={`pay pay--refund-${detail.refund.state.toLowerCase()}`}>{REFUND_STATE[detail.refund.state] || detail.refund.state}</span></dd></div>
+                          <div><dt>Refund amount</dt><dd>{formatPrice(detail.refund.amount_paise / 100)}</dd></div>
+                          {detail.refund.refund_id && <div><dt>PhonePe refund ID</dt><dd><code>{detail.refund.refund_id}</code></dd></div>}
+                          <div><dt>Merchant refund ID</dt><dd><code>{detail.refund.merchant_refund_id}</code></dd></div>
+                          {detail.refund.requested_at && <div><dt>Requested</dt><dd>{fmtDate(detail.refund.requested_at)} at {fmtTime(detail.refund.requested_at)}{detail.refund.requested_by ? ` by ${detail.refund.requested_by}` : ''}</dd></div>}
+                          {detail.refund.completed_at && <div><dt>Refunded on</dt><dd>{fmtDate(detail.refund.completed_at)} at {fmtTime(detail.refund.completed_at)}</dd></div>}
+                          {detail.refund.error_code && <div><dt>Refund error</dt><dd>{detail.refund.error_code}</dd></div>}
+                        </>
+                      )}
+                    </dl>
+                  );
+                })() : <p>Cash on delivery</p>}
+                {['INITIATING', 'PENDING'].includes(detail.refund?.state) && (
+                  <div className="dcard__actions"><button className="btn btn--sm btn--outline" disabled={refundBusy} onClick={() => open(detail.id)}>Check refund status</button></div>
+                )}
+                {detail.refund?.state === 'FAILED' && (
+                  <div className="dcard__actions"><button className="btn btn--sm" disabled={refundBusy} onClick={retryRefund}>Retry refund</button></div>
+                )}
               </section>
 
               {detail.notes && (
@@ -204,12 +278,18 @@ export default function AdminOrders() {
                   <div><dt>Subtotal</dt><dd>{formatPrice(detail.subtotal)}</dd></div>
                   {detail.discount > 0 && <div className="is-off"><dt>Coupon {detail.coupon_code}</dt><dd>−{formatPrice(detail.discount)}</dd></div>}
                   <div><dt>Shipping</dt><dd>{detail.shipping ? formatPrice(detail.shipping) : 'Free'}</dd></div>
-                  <div className="is-total"><dt>Total <small>Cash on delivery</small></dt><dd>{formatPrice(detail.total)}</dd></div>
+                  <div className="is-total"><dt>Total <small>{isOnline(detail) ? (detail.payment_status === 'paid' ? 'Paid via PhonePe' : payLabel(detail)) : 'Cash on delivery'}</small></dt><dd>{formatPrice(detail.total)}</dd></div>
                 </dl>
               </section>
             </div>
 
-            {detail.status !== 'cancelled' && (
+            {isPaidOnline(detail) && !detail.refund?.state ? (
+              <footer className="drawer__foot">
+                <button className="btn btn--outline drawer__cancel" disabled={refundBusy} onClick={() => setCancelling(true)}>
+                  {detail.status === 'cancelled' ? 'Refund' : 'Cancel & refund'} {formatPrice((detail.payment?.amount_paise ?? detail.total * 100) / 100)}
+                </button>
+              </footer>
+            ) : detail.status !== 'cancelled' && !isPaidOnline(detail) && (
               <footer className="drawer__foot">
                 <button className="btn btn--outline drawer__cancel" onClick={() => setCancelling(true)}>Cancel order</button>
               </footer>
@@ -219,11 +299,13 @@ export default function AdminOrders() {
       )}
       <ConfirmModal
         open={cancelling}
-        title="Cancel this order?"
-        confirmText="Cancel order"
+        title={detail && isPaidOnline(detail) ? (detail.status === 'cancelled' ? 'Refund this order?' : 'Cancel and refund this order?') : 'Cancel this order?'}
+        confirmText={detail && isPaidOnline(detail) ? (detail.status === 'cancelled' ? 'Refund' : 'Cancel & refund') : 'Cancel order'}
         cancelText="Keep order"
-        message={`Cancel order ${detail?.order_number}? Stock will be returned and it can’t be reopened.`}
-        onConfirm={async () => { await change(detail.id, 'cancelled'); setCancelling(false); }}
+        message={detail && isPaidOnline(detail)
+          ? `${detail.status === 'cancelled' ? '' : `Cancel order ${detail.order_number} and return its stock. `}${formatPrice((detail.payment?.amount_paise ?? detail.total * 100) / 100)} will be refunded to the customer's original payment method through PhonePe. This can’t be undone.`
+          : `Cancel order ${detail?.order_number}? Stock will be returned and it can’t be reopened.`}
+        onConfirm={async () => { if (detail && isPaidOnline(detail)) await cancelAndRefund(); else await change(detail.id, 'cancelled'); setCancelling(false); }}
         onCancel={() => setCancelling(false)}
       />
     </div>

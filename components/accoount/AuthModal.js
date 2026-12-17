@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Modal, Form, Button, Alert } from "react-bootstrap";
 import { apiFetch } from "@/lib/api";
+import useCountdown, { formatWait } from "@/lib/useCountdown";
 import {
   RiCloseLine,
   RiSmartphoneLine,
@@ -15,6 +16,7 @@ export default function AuthModal({ show, onHide, onLoginSuccess }) {
   const [step, setStep] = useState(1); // 1 = Phone, 2 = OTP
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [wait, startWait] = useCountdown();
 
   const call = async (fn) => {
     setError("");
@@ -22,6 +24,7 @@ export default function AuthModal({ show, onHide, onLoginSuccess }) {
     try {
       await fn();
     } catch (err) {
+      if (err.status === 429 && err.errors?.retry_after) startWait(err.errors.retry_after);
       setError(err.status ? err.message : "Can't reach the server. Please try again.");
     } finally {
       setBusy(false);
@@ -34,10 +37,14 @@ export default function AuthModal({ show, onHide, onLoginSuccess }) {
       setError("Please enter a valid 10-digit mobile number.");
       return;
     }
-    call(async () => {
-      await apiFetch("/auth/otp/send", { method: "POST", body: { phone } });
-      setStep(2);
-    });
+    call(sendOtp);
+  };
+
+  const sendOtp = async () => {
+    const r = await apiFetch("/auth/otp/send", { method: "POST", body: { phone } });
+    setStep(2);
+    setOtp("");
+    startWait(r.data?.resend_after || 30);
   };
 
   const handleVerifyOtp = (e) => {
@@ -58,6 +65,7 @@ export default function AuthModal({ show, onHide, onLoginSuccess }) {
     setPhone("");
     setOtp("");
     setError("");
+    startWait(0);
     onHide();
   };
 
@@ -127,6 +135,15 @@ export default function AuthModal({ show, onHide, onLoginSuccess }) {
             <Button type="submit" className="auth-modal__submit-btn" disabled={busy}>
               {busy ? "Verifying…" : "Verify & Proceed"}
             </Button>
+
+            <button
+              type="button"
+              className="auth-modal__change-btn"
+              onClick={() => call(sendOtp)}
+              disabled={busy || wait > 0}
+            >
+              {wait > 0 ? `Resend OTP in ${formatWait(wait)}` : "Resend OTP"}
+            </button>
 
             <button
               type="button"
