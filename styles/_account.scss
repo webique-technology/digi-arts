@@ -802,19 +802,22 @@
 
 .auth-modal,
 .account-address-modal {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    height: fit-content;
-
     .modal-dialog {
-        margin: 0 !important;
+        max-width: 440px;
+        margin-left: auto;
+        margin-right: auto;
+        padding: 0 12px;
     }
 
-    @media(max-width:440px){
-        border: none !important;
-        background: none !important;
+    .modal-content {
+        border: 0;
+        border-radius: 20px;
+        background: transparent;
     }
+}
+
+.account-address-modal .modal-dialog {
+    max-width: 520px;
 }
 .account-orders__empty {
     color: #6b6b6b;
