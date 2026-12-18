@@ -8,15 +8,17 @@ import { apiFetch } from "@/lib/api";
 
 const AuthContext = createContext();
 
-export default function AuthProvider({ children }) {
+export default function AuthProvider({ children, redirectOnLogin = "/account" }) {
   const router = useRouter();
   const [user, setUser] = useState(null);
+  const [ready, setReady] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   useEffect(() => {
     apiFetch("/auth/session")
       .then((r) => setUser(r.data.user))
-      .catch(() => setUser(null));
+      .catch(() => setUser(null))
+      .finally(() => setReady(true));
   }, []);
 
   const openLogin = () => setShowLoginModal(true);
@@ -25,7 +27,7 @@ export default function AuthProvider({ children }) {
   const login = (userData) => {
     setUser(userData);
     setShowLoginModal(false);
-    router.push("/account");
+    if (redirectOnLogin) router.push(redirectOnLogin);
   };
 
   const logout = async () => {
@@ -42,6 +44,7 @@ export default function AuthProvider({ children }) {
         user,
         setUser,
         isLoggedIn: Boolean(user),
+        ready,
         openLogin,
         closeLogin,
         login,

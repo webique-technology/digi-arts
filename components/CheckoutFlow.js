@@ -7,26 +7,16 @@ import { Container, Row, Col, Form } from "react-bootstrap";
 import { useCart } from "./CartProvider";
 import { apiFetch, apiUrl, imageUrl } from "@/lib/api";
 import { rupee, shippingFor, onlyDigits, quantityLineTotal } from "@/lib/utils";
-import {
-  FaQuestionCircle,
-  FaGift,
-  FaShieldAlt,
-  FaLeaf,
-  FaBoxOpen,
-  FaUsers,
-  FaLock,
-} from "react-icons/fa";
-import { SiVisa, SiMastercard } from "react-icons/si";
+import { FaQuestionCircle, FaLock, FaCheckCircle } from "react-icons/fa";
+import { SiVisa, SiMastercard, SiPhonepe, SiGooglepay, SiPaytm } from "react-icons/si";
+import { useAuth } from "./AuthProvider";
 import Logo from "./Logo";
 import { INDIAN_STATES as STATES } from "@/lib/states";
 import { idempotencyKeyFor, resetCheckoutAttempt, saveOrderToken, isPhonePePayPage } from "@/lib/payments";
 
 
-const SAVED = "Digi Art’s Store_customer";
-
 const EMPTY_FORM = {
   email: "",
-  newsAndOffers: true,
   country: "India",
   firstName: "",
   lastName: "",
@@ -35,7 +25,7 @@ const EMPTY_FORM = {
   state: "Maharashtra",
   pincode: "",
   phone: "",
-  saveInfo: false,
+  saveInfo: true,
   paymentMethod: "phonepe", // 'phonepe' | 'cod'
   billingAddress: "same", // 'same' | 'different'
 };
@@ -55,40 +45,36 @@ export default function CheckoutFlow() {
   const [couponMsg, setCouponMsg] = useState("");
   const [couponBusy, setCouponBusy] = useState(false);
 
-  // Restore saved contact & address details; otherwise use a signed-in customer's default address
+  const { user, ready: authReady, isLoggedIn, openLogin, setUser } = useAuth();
+  const addresses = user?.addresses || [];
+  const [addressId, setAddressId] = useState("");
+
+  const fillFrom = (a) => {
+    const [firstName, ...rest] = String(a.name || "").split(/\s+/);
+    setF((cur) => ({
+      ...cur,
+      firstName: firstName || "",
+      lastName: rest.join(" "),
+      address: a.line1 || "",
+      city: a.city || "",
+      state: STATES.includes(a.state) ? a.state : EMPTY_FORM.state,
+      pincode: a.pincode || "",
+      phone: a.phone || "",
+    }));
+    setAddressId(a.id || a._id || "");
+  };
+
+  // Prefill from the signed-in customer's default address once the session is known
+  const userId = user?.id || user?._id;
   useEffect(() => {
-    let saved = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(SAVED) || "null");
-    } catch {}
-    if (saved) {
-      setF((cur) => ({ ...cur, ...saved, paymentMethod: "phonepe" }));
-      return;
+    if (!user) return;
+    setF((cur) => ({ ...cur, email: cur.email || user.email || "", phone: cur.phone || user.phone || "" }));
+    const a = user.addresses?.find((x) => x.is_default) || user.addresses?.[0];
+    if (a) {
+      fillFrom(a);
+      setF((cur) => ({ ...cur, saveInfo: false }));
     }
-    apiFetch("/auth/session")
-      .then((r) => {
-        const user = r.data?.user;
-        const a = user?.addresses?.find((x) => x.is_default) || user?.addresses?.[0];
-        if (!a) return;
-        const [firstName, ...rest] = a.name.split(/\s+/);
-        const delivery = {
-          firstName,
-          lastName: rest.join(" "),
-          address: a.line1,
-          city: a.city,
-          state: STATES.includes(a.state) ? a.state : EMPTY_FORM.state,
-          pincode: a.pincode,
-          phone: a.phone,
-        };
-        // All or nothing, so a typed recipient is never mixed with the saved address
-        setF((cur) =>
-          Object.keys(delivery).some((k) => cur[k] !== EMPTY_FORM[k])
-            ? cur
-            : { ...cur, ...delivery, email: cur.email || user.email || "" },
-        );
-      })
-      .catch(() => {});
-  }, []);
+  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Coming back from PhonePe with the browser's back button restores this page mid-submit
   useEffect(() => {
@@ -101,6 +87,7 @@ export default function CheckoutFlow() {
     const val =
       e.target.type === "checkbox" ? e.target.checked : e.target.value;
     setF((prev) => ({ ...prev, [k]: val }));
+    if (["firstName", "lastName", "address", "city", "state", "pincode", "phone"].includes(k)) setAddressId("");
     if (errors[k]) {
       setErrors((err) => ({ ...err, [k]: undefined }));
     }
@@ -124,22 +111,21 @@ export default function CheckoutFlow() {
       }
       setCoupon(j.data);
       setCouponMsg("");
+      setCode("");
     } catch (err) {
-      // Mock coupon fallback for testing UI
-      if (c.toUpperCase() === "DIWALI10") {
-        setCoupon({
-          code: "DIWALI10",
-          discount: Math.round(sub * 0.1),
-          label: "10% off festive discount",
-        });
-        setCouponMsg("");
-      } else {
-        setCoupon(null);
-        setCouponMsg(err.message || "Invalid coupon code");
-      }
+      setCoupon(null);
+      if (!silent) setCouponMsg(err.message || "Invalid coupon code");
     } finally {
       setCouponBusy(false);
     }
+  }, []);
+
+  const [offers, setOffers] = useState([]);
+  useEffect(() => {
+    fetch(apiUrl("/coupons"))
+      .then((r) => r.json())
+      .then((j) => setOffers(Array.isArray(j.data) ? j.data : []))
+      .catch(() => {});
   }, []);
 
   const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
@@ -153,8 +139,6 @@ export default function CheckoutFlow() {
 
   const validateForm = () => {
     const errs = {};
-    if (!f.email || !/^\S+@\S+\.\S+$/.test(f.email))
-      errs.email = "Enter a valid email address";
     if (!f.firstName.trim()) errs.firstName = "Enter your first name";
     if (!f.lastName.trim()) errs.lastName = "Enter your last name";
     if (!f.address.trim() || f.address.trim().length < 5)
@@ -196,8 +180,23 @@ export default function CheckoutFlow() {
         items: items.map((i) => ({ id: i.id, qty: i.qty })),
       };
 
-      if (f.saveInfo) {
-        localStorage.setItem(SAVED, JSON.stringify(f));
+      // A typed (not picked) address goes to the account's address book before payment starts
+      if (f.saveInfo && !addressId) {
+        try {
+          const r = await apiFetch("/auth/addresses", {
+            method: "POST",
+            body: {
+              name: payload.customer_name,
+              phone: payload.phone,
+              line1: f.address,
+              city: f.city,
+              state: f.state,
+              pincode: f.pincode,
+              is_default: !addresses.length,
+            },
+          });
+          if (Array.isArray(r.data)) setUser((u) => (u ? { ...u, addresses: r.data } : u));
+        } catch {}
       }
 
       const key = idempotencyKeyFor(payload);
@@ -220,6 +219,10 @@ export default function CheckoutFlow() {
       if (data.order_number && data.access_token) saveOrderToken(data.order_number, data.access_token);
 
       if (!res.ok || json.success === false) {
+        if (res.status === 401) {
+          setUser(null);
+          throw new Error("Your session has ended. Please sign in again to place your order.");
+        }
         if (res.status === 422 && Array.isArray(data?.unavailable)) {
           const gone = items.filter((i) => data.unavailable.includes(String(i.id)));
           gone.forEach((i) => remove(i));
@@ -265,7 +268,7 @@ export default function CheckoutFlow() {
   if (!ready) {
     return (
       <div className="d-flex align-items-center justify-content-center py-5">
-        <div className="spinner-border text-success" role="status" />
+        <div className="spinner-border checkout-spinner" role="status" />
       </div>
     );
   }
@@ -286,20 +289,58 @@ export default function CheckoutFlow() {
     );
   }
 
+  const header = (
+    <header className="border-bottom shadow-sm sticky-top bg-white top-0 z-3">
+      <nav className="w-100">
+        <Container className="d-flex align-items-center justify-content-center">
+          <Link href="/" className="d-flex align-items-center justify-content-center" style={{ width: "150px" }} aria-label="Back to store">
+            <Logo className={"w-100"} />
+          </Link>
+        </Container>
+      </nav>
+    </header>
+  );
+
+  if (!authReady) {
+    return (
+      <div className="checkout-page">
+        {header}
+        <div className="d-flex align-items-center justify-content-center py-5">
+          <div className="spinner-border checkout-spinner" role="status" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!isLoggedIn) {
+    const count = items.reduce((n, i) => n + Number(i.qty || 0), 0);
+    return (
+      <div className="checkout-page min-vh-100">
+        {header}
+        <Container className="py-5">
+          <div className="checkout-gate">
+            <span className="checkout-gate__icon"><FaLock aria-hidden="true" /></span>
+            <h1>Sign in to check out</h1>
+            <p>
+              Sign in with your mobile number to place your order. We&rsquo;ll keep your addresses and orders in your account.
+            </p>
+            <div className="checkout-gate__cart">
+              <span>{count} {count === 1 ? "item" : "items"} in your cart</span>
+              <strong>{rupee(subtotal)}</strong>
+            </div>
+            <button type="button" className="checkout-btn" onClick={openLogin}>
+              Sign in with mobile number
+            </button>
+            <Link href="/cart" className="checkout-gate__back">Back to cart</Link>
+          </div>
+        </Container>
+      </div>
+    );
+  }
+
   return (
     <div className="checkout-page bg-white min-vh-100 pb-4 pb-lg-5 position-relative">
-      <header className="border-bottom shadow-sm sticky-top bg-white top-0 z-3">
-        <nav className=" w-100">
-          <Container className="d-flex align-items-center justify-content-center ">
-            <div
-              className="d-flex align-items-center justify-content-center"
-              style={{ width: "150px" }}
-            >
-              <Logo className={"w-100"} />
-            </div>
-          </Container>
-        </nav>
-      </header>
+      {header}
       <Container fluid="lg" className="mt-4">
         <Row className="justify-content-center">
           <Col lg={10}>
@@ -315,47 +356,45 @@ export default function CheckoutFlow() {
 
                   {/* 1. Contact Section */}
                   <div className="checkout-section mb-4">
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                      <h2 className="h5 fw-bold mb-0">Contact</h2>
-                      <Link
-                        href="/login"
-                        className="text-success text-decoration-none small fw-semibold"
-                      >
-                        Sign in
-                      </Link>
+                    <h2 className="h5 fw-bold mb-2">Contact</h2>
+                    <div className="checkout-contact">
+                      <span className="checkout-contact__phone">{user?.phone || user?.name}</span>
+                      <span className="checkout-signedin">
+                        <FaCheckCircle aria-hidden="true" />
+                        Signed in
+                      </span>
                     </div>
-
-                    <div className="position-relative">
-                      <Form.Control
-                        type="email"
-                        placeholder="Email"
-                        value={f.email}
-                        onChange={handleChange("email")}
-                        isInvalid={!!errors.email}
-                        className="checkout-input"
-                      />
-                      <FaQuestionCircle
-                        className="position-absolute end-0 top-50 translate-middle-y me-3 text-muted"
-                        style={{ cursor: "pointer" }}
-                      />
-                      <Form.Control.Feedback type="invalid">
-                        {errors.email}
-                      </Form.Control.Feedback>
-                    </div>
-
-                    <Form.Check
-                      type="checkbox"
-                      id="news-offers"
-                      label="Email me with news and offers"
-                      checked={f.newsAndOffers}
-                      onChange={handleChange("newsAndOffers")}
-                      className="mt-2 small text-muted custom-checkout-checkbox"
-                    />
                   </div>
 
                   {/* 2. Delivery Address */}
                   <div className="checkout-section mb-4">
                     <h2 className="h5 fw-bold mb-3">Delivery</h2>
+
+                    {addresses.length > 0 && (
+                      <div className="mb-3">
+                        <Form.Label htmlFor="saved-address" className="small text-muted mb-1">
+                          Saved addresses
+                        </Form.Label>
+                        <Form.Select
+                          id="saved-address"
+                          value={addressId}
+                          onChange={(e) => {
+                            const a = addresses.find((x) => (x.id || x._id) === e.target.value);
+                            if (a) return fillFrom(a);
+                            setAddressId("");
+                            setF((cur) => ({ ...cur, firstName: "", lastName: "", address: "", city: "", pincode: "", saveInfo: true }));
+                          }}
+                          className="checkout-input"
+                        >
+                          <option value="">Use a new address</option>
+                          {addresses.map((a) => (
+                            <option key={a.id || a._id} value={a.id || a._id}>
+                              {a.name} · {a.line1}, {a.city} {a.pincode}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </div>
+                    )}
 
                     <div className="mb-3">
                       <Form.Label className="small text-muted mb-1">
@@ -475,14 +514,16 @@ export default function CheckoutFlow() {
                       </Form.Control.Feedback>
                     </div>
 
-                    <Form.Check
-                      type="checkbox"
-                      id="save-info"
-                      label="Save this information for next time"
-                      checked={f.saveInfo}
-                      onChange={handleChange("saveInfo")}
-                      className="mt-2 small text-muted custom-checkout-checkbox"
-                    />
+                    {!addressId && (
+                      <Form.Check
+                        type="checkbox"
+                        id="save-info"
+                        label="Save this address to my account for next time"
+                        checked={f.saveInfo}
+                        onChange={handleChange("saveInfo")}
+                        className="mt-2 small text-muted custom-checkout-checkbox"
+                      />
+                    )}
                   </div>
 
                   {/* 3. Shipping method box */}
@@ -490,7 +531,7 @@ export default function CheckoutFlow() {
                     <h2 className="h6 fw-bold mb-2">Shipping method</h2>
                     <div className="p-3 bg-light rounded text-center text-muted small border">
                       {isAddressFilled
-                        ? "Standard Delivery (3-5 Business Days) — Free Shipping"
+                        ? `Standard Delivery (3-5 Business Days) — ${ship === 0 ? "Free" : rupee(ship)}`
                         : "Enter your shipping address to view available shipping methods."}
                     </div>
                   </div>
@@ -502,53 +543,39 @@ export default function CheckoutFlow() {
                       All transactions are secure and encrypted.
                     </p>
 
-                    <div className="payment-options border rounded-3 overflow-hidden">
-                      {/* PhonePe is the only online gateway wired to the API */}
-                      <div
-                        className={`payment-option-header p-3 border-bottom d-flex align-items-center justify-content-between cursor-pointer ${
-                          f.paymentMethod === "phonepe"
-                            ? "bg-light-green border-success border-2"
-                            : "bg-white"
-                        }`}
-                        onClick={() =>
-                          setF((prev) => ({
-                            ...prev,
-                            paymentMethod: "phonepe",
-                          }))
-                        }
-                      >
-                        <Form.Check
+                    <div className="paycard is-selected" role="radiogroup" aria-label="Payment method">
+                      <label className="paycard__head" htmlFor="pay-phonepe">
+                        <input
                           type="radio"
                           id="pay-phonepe"
                           name="paymentMethod"
-                          label={
-                            <span className="fw-semibold small ms-1 text-dark">
-                              PhonePe PG (UPI, Cards, EMI & NetBanking)
-                            </span>
-                          }
                           checked={f.paymentMethod === "phonepe"}
-                          onChange={() => {}}
-                          className="m-0"
+                          onChange={() => setF((prev) => ({ ...prev, paymentMethod: "phonepe" }))}
                         />
-                        <div className="d-flex align-items-center gap-1">
-                          <span className="badge bg-light text-dark border px-1">
-                            UPI
-                          </span>
-                          <SiVisa className="text-primary fs-5" />
-                          <SiMastercard className="text-danger fs-5" />
-                          <span className="badge bg-light text-secondary border px-1">
-                            +2
-                          </span>
+                        <span className="paycard__radio" aria-hidden="true" />
+                        <span className="paycard__title">
+                          <strong>Pay online</strong>
+                          <small>UPI, cards, net banking &amp; EMI</small>
+                        </span>
+                        <span className="paycard__brands" aria-hidden="true">
+                          <span className="paycard__brand paycard__brand--upi">UPI</span>
+                          <span className="paycard__brand"><SiVisa className="paycard__visa" /></span>
+                          <span className="paycard__brand"><SiMastercard className="paycard__mc" /></span>
+                          <span className="paycard__brand paycard__brand--more">+3</span>
+                        </span>
+                      </label>
+                      <div className="paycard__body">
+                        <div className="paycard__apps" aria-hidden="true">
+                          <span><SiPhonepe className="paycard__phonepe" />PhonePe</span>
+                          <span><SiGooglepay className="paycard__gpay" />Google Pay</span>
+                          <span><SiPaytm className="paycard__paytm" />Paytm</span>
+                          <span className="paycard__any">Any UPI app</span>
                         </div>
+                        <p className="paycard__note">
+                          <FaLock aria-hidden="true" />
+                          <span>You&rsquo;ll be taken to PhonePe&rsquo;s secure page to finish paying, then brought back here.</span>
+                        </p>
                       </div>
-
-                      {f.paymentMethod === "phonepe" && (
-                        <div className="p-3 bg-light text-center small text-muted border-bottom">
-                          You'll be redirected to PhonePe PG to complete your
-                          payment securely.
-                        </div>
-                      )}
-
                     </div>
                   </div>
 
@@ -614,13 +641,9 @@ export default function CheckoutFlow() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="btn btn-success w-100 py-3 fw-bold fs-6 shadow-sm rounded-2 text-uppercase letter-spacing-1"
-                    style={{
-                      backgroundColor: "#0e7041",
-                      borderColor: "#0e7041",
-                    }}
+                    className="checkout-btn"
                   >
-                    {busy ? (f.paymentMethod === "phonepe" ? "Redirecting to PhonePe…" : "Processing Order…") : "Pay now"}
+                    {busy ? (f.paymentMethod === "phonepe" ? "Redirecting to PhonePe…" : "Processing Order…") : <><FaLock aria-hidden="true" /> Pay {rupee(total)}</>}
                   </button>
                 </Form>
               </Col>
@@ -673,93 +696,64 @@ export default function CheckoutFlow() {
                     ))}
                   </div>
 
-                  {/* Coupon Form Input */}
-                  <Form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (code.trim()) applyCode(code.trim(), subtotal);
-                    }}
-                    className="d-flex gap-2 mb-3"
-                  >
-                    <Form.Control
-                      type="text"
-                      placeholder="Discount code or gift card"
-                      value={code}
-                      onChange={(e) => setCode(e.target.value.toUpperCase())}
-                      className="checkout-input"
-                    />
-                    <button
-                      type="submit"
-                      disabled={couponBusy || !code.trim()}
-                      className="btn btn-light border px-4 fw-semibold text-muted"
-                    >
-                      {couponBusy ? "…" : "Apply"}
-                    </button>
-                  </Form>
-
-                  {couponMsg && (
-                    <div className="text-danger small mb-2">{couponMsg}</div>
-                  )}
-
-                  {/* Login Rewards Box */}
-                  <div className="p-3 border rounded-3 bg-white d-flex align-items-center justify-content-between mb-3 shadow-sm">
-                    <div className="d-flex align-items-center gap-2">
-                      <div
-                        className="p-2 rounded-2 text-white d-flex align-items-center justify-content-center"
-                        style={{ backgroundColor: "#0e7041" }}
-                      >
-                        <FaGift />
+                  <div className="coupons mb-3">
+                    {coupon ? (
+                      <div className="coupons__applied">
+                        <FaCheckCircle aria-hidden="true" />
+                        <span>
+                          <strong>{coupon.code}</strong> applied · you save {rupee(discount)}
+                        </span>
+                        <button type="button" onClick={() => setCoupon(null)}>Remove</button>
                       </div>
-                      <span className="small text-dark fw-medium">
-                        Login to view and apply rewards
-                      </span>
-                    </div>
-                    <Link
-                      href="/login"
-                      className="btn btn-sm btn-success px-3 fw-semibold rounded-2"
-                      style={{
-                        backgroundColor: "#0e7041",
-                        borderColor: "#0e7041",
-                      }}
-                    >
-                      Login
-                    </Link>
-                  </div>
-
-                  {/* Active Offer Banner */}
-                  <div
-                    className="p-3 border rounded-3 mb-3"
-                    style={{
-                      backgroundColor: "#fdf8ec",
-                      borderColor: "#f7e3b5",
-                    }}
-                  >
-                    <div className="d-flex align-items-center justify-content-between mb-2">
-                      <span className="fw-bold small text-dark d-flex align-items-center gap-1">
-                        🏷 DIWALI10
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => applyCode("DIWALI10", subtotal)}
-                        className="btn btn-sm btn-light border px-3 fw-bold small text-dark"
+                    ) : (
+                      <Form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (code.trim()) applyCode(code.trim(), subtotal);
+                        }}
+                        className="coupons__form"
                       >
-                        Apply
-                      </button>
-                    </div>
-                    <p
-                      className="small text-muted mb-1"
-                      style={{ fontSize: "0.8rem" }}
-                    >
-                      Get 10% off on order above ₹999.
-                    </p>
-                    {subtotal < 999 && (
-                      <small
-                        className="text-warning-emphasis fw-semibold"
-                        style={{ fontSize: "0.75rem" }}
-                      >
-                        Add {rupee(999 - subtotal)} more to unlock this offer
-                      </small>
+                        <Form.Control
+                          type="text"
+                          placeholder="Coupon code"
+                          aria-label="Coupon code"
+                          value={code}
+                          onChange={(e) => setCode(e.target.value.toUpperCase())}
+                          className="checkout-input"
+                        />
+                        <button type="submit" disabled={couponBusy || !code.trim()}>
+                          {couponBusy ? "…" : "Apply"}
+                        </button>
+                      </Form>
                     )}
+
+                    {couponMsg && <div className="coupons__error">{couponMsg}</div>}
+
+                    {!coupon &&
+                      offers.map((o) => {
+                        const short = Math.max(0, o.min_order - subtotal);
+                        const off = o.type === "percent" ? `${o.value}% off` : `${rupee(o.value)} off`;
+                        return (
+                          <div key={o.code} className={`coupons__offer${short ? " is-locked" : ""}`}>
+                            <div className="coupons__info">
+                              <span className="coupons__code">{o.code}</span>
+                              <span className="coupons__desc">
+                                {off}
+                                {o.min_order ? ` on orders above ${rupee(o.min_order)}` : ""}
+                                {o.max_discount ? `, up to ${rupee(o.max_discount)}` : ""}
+                              </span>
+                              {short > 0 && <span className="coupons__hint">Add {rupee(short)} more to use this</span>}
+                            </div>
+                            <button
+                              type="button"
+                              disabled={couponBusy || short > 0}
+                              onClick={() => applyCode(o.code, subtotal)}
+                            >
+                              Apply
+                            </button>
+                          </div>
+                        );
+                      })}
                   </div>
 
                   {/* Totals Table */}

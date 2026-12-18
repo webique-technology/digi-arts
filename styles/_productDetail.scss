@@ -185,3 +185,90 @@
         }
     }
 }
+.pbar-spacer {
+  height: 92px;
+}
+
+.pbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1040;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #efe7df;
+  background: #fff;
+  box-shadow: 0 -6px 18px rgba(35, 25, 21, 0.08);
+
+  &__qty {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 50px;
+    border: 1px solid #e3d8cc;
+    border-radius: 999px;
+
+    button {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #231915;
+
+      &:disabled {
+        opacity: 0.35;
+      }
+
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+
+    span {
+      min-width: 20px;
+      font-weight: 700;
+      text-align: center;
+    }
+  }
+
+  .pbar__add,
+  &__buy {
+    flex: 1;
+    min-width: 0;
+    height: 50px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .pbar__add {
+    border: 1.5px solid #231915;
+    background: #fff;
+    color: #231915;
+  }
+
+  &__buy {
+    border: 0;
+    background: #c8452d;
+    color: #fff;
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  body:has(.pbar) .whatsapp {
+    bottom: 104px;
+  }
+}

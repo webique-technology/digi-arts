@@ -8,7 +8,23 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { Toaster, toast as sonner } from "sonner";
 import { adminFetch, setCsrf } from "@/lib/api";
+
+const TOAST_ICONS = {
+  success: (
+    <svg className="aticon aticon--success" viewBox="0 0 32 32" aria-hidden="true">
+      <circle className="aticon__ring" cx="16" cy="16" r="15" />
+      <path className="aticon__mark" d="M9.5 16.5l4.5 4.5 8.5-9" />
+    </svg>
+  ),
+  error: (
+    <svg className="aticon aticon--error" viewBox="0 0 32 32" aria-hidden="true">
+      <circle className="aticon__ring" cx="16" cy="16" r="15" />
+      <path className="aticon__mark" d="M11 11l10 10M21 11L11 21" />
+    </svg>
+  ),
+};
 
 const Ctx = createContext(null);
 export const useAdmin = () => useContext(Ctx);
@@ -18,7 +34,6 @@ const clearSession = () => setCsrf("");
 export default function AdminProvider({ children }) {
   const router = useRouter();
   const [admin, setAdmin] = useState(null);
-  const [toasts, setToasts] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -35,9 +50,7 @@ export default function AdminProvider({ children }) {
   }, [router]);
 
   const toast = useCallback((message, type = "success") => {
-    const id = Date.now() + Math.random();
-    setToasts((t) => [...t, { id, message, type }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3500);
+    (type === "error" ? sonner.error : sonner.success)(message);
   }, []);
 
   const onError = useCallback(
@@ -82,13 +95,7 @@ export default function AdminProvider({ children }) {
   return (
     <Ctx.Provider value={{ admin, toast, onError, logout }}>
       {children}
-      <div className="toasts" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast show toast--${t.type}`}>
-            {t.message}
-          </div>
-        ))}
-      </div>
+      <Toaster position="top-center" closeButton visibleToasts={4} duration={4000} offset={20} icons={TOAST_ICONS} toastOptions={{ unstyled: true, classNames: { toast: "atoast", success: "atoast--success", error: "atoast--error", title: "atoast__title", icon: "atoast__icon", closeButton: "atoast__close" } }} />
     </Ctx.Provider>
   );
 }

@@ -168,7 +168,7 @@ export default function BlogForm({ blog }) {
             onClear={() => setHero({ file: null, url: '', removed: true })} onReject={(m) => toast(m, 'error')} />
         </div>
         <div className="field full">
-          <label htmlFor="bl-body">Article content *</label>
+          <label id="bl-body-label" htmlFor="bl-body">Article content *</label>
           <RichTextEditor id="bl-body" value={body} onChange={setBody} />
           <small className="field__hint">Numbered lists show as step cards and bulleted lists as tip cards on the site.</small>
           <Err k="body" />

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
-  FiBookOpen, FiBriefcase, FiExternalLink, FiFolder, FiGrid, FiImage, FiLogOut, FiMail, FiMessageSquare,
+  FiActivity, FiBookOpen, FiBriefcase, FiCreditCard, FiExternalLink, FiFolder, FiGrid, FiImage, FiLogOut, FiMail, FiMessageSquare,
   FiPackage, FiPercent, FiSettings, FiShoppingBag, FiYoutube,
 } from 'react-icons/fi';
 import { useAdmin } from './AdminProvider';
@@ -39,6 +39,13 @@ const SECTIONS = [
     items: [
       { href: '/admin/messages', label: 'Messages', icon: FiMessageSquare, badge: 'messages_unread' },
       { href: '/admin/subscribers', label: 'Subscribers', icon: FiMail },
+    ],
+  },
+  {
+    title: 'Audit',
+    items: [
+      { href: '/admin/payments', label: 'Payments', icon: FiCreditCard },
+      { href: '/admin/activity', label: 'Activity', icon: FiActivity },
     ],
   },
 ];
@@ -117,6 +124,7 @@ export default function AdminShell({ children }) {
 
   return (
     <div className="shell">
+      <a href="#admin-main" className="visually-hidden-focusable shell__skip">Skip to content</a>
       {open && <button className="shell__overlay" type="button" onClick={() => setOpen(false)} aria-label="Close admin navigation" data-testid={TEST_IDS.adminMenuBackdrop} />}
       <aside className={`shell__side ${open ? 'is-open' : ''}`}>
         <div className="shell__brand">
@@ -163,7 +171,7 @@ export default function AdminShell({ children }) {
           <div className="shell__crumb">{currentItem?.group && <><span>{currentItem.group}</span><span aria-hidden="true">/</span></>}<strong>{current}</strong></div>
           <Link href="/" target="_blank" rel="noreferrer" className="shell__view-site"><FiExternalLink aria-hidden="true" />View store</Link>
         </header>
-        {children}
+        <main id="admin-main" tabIndex={-1} className="shell__content">{children}</main>
       </div>
       <ConfirmModal
         open={confirmLogout}

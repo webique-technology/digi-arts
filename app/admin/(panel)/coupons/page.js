@@ -71,7 +71,7 @@ export default function AdminCoupons() {
         <section className="panel panel--flush asplit__main">
           <div className="table-wrap table-wrap--flush">
             <table className="table">
-              <thead><tr><th>Code</th><th>Discount</th><th>Min order</th><th>Used</th><th>Expires</th><th>Status</th><th aria-label="Actions" /></tr></thead>
+              <thead><tr><th>Code</th><th>Discount</th><th>Min order</th><th>Used</th><th>Expires</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 {rows === null ? <tr><td colSpan={7}>Loading…</td></tr> : !rows.length ? <tr><td colSpan={7}>No coupons yet. Create one with the form.</td></tr>
                   : rows.map((c) => {

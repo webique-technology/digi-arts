@@ -155,7 +155,7 @@ export default function AdminVideos() {
 
       <div className="table-wrap">
         <table className="table">
-          <thead><tr><th className="table__media">Video</th><th>Title</th><th>Product</th><th>Order</th><th>Status</th><th aria-label="Actions" /></tr></thead>
+          <thead><tr><th className="table__media">Video</th><th>Title</th><th>Product</th><th>Order</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {loading ? <tr><td colSpan={6}>Loading…</td></tr>
               : !rows.length ? <tr><td colSpan={6}>No videos yet. The YouTube row stays hidden on the home page until you add one.</td></tr>

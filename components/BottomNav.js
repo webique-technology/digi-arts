@@ -6,12 +6,12 @@ import { Container, Row, Col } from "react-bootstrap";
 import { useAuth } from "./AuthProvider";
 import { useCart } from "./CartProvider";
 import { BagIcon } from "./Icons";
+import { SITE_INFO } from "@/data/site";
 import {
   RiHome5Line,
   RiHome5Fill,
   RiUser3Line,
   RiUser3Fill,
-  RiWhatsappFill,
   RiWhatsappLine,
 } from "react-icons/ri";
 
@@ -20,22 +20,21 @@ export default function BottomNav() {
   const { count = 0, setOpen, open } = useCart();
   const pathname = usePathname();
 
-  const handleAccountClick = (e) => {
-    e.preventDefault();
-    if (isLoggedIn) {
-      router.push("/account");
-    } else {
-      openLogin();
-    }
-  };
+
+  // Product pages show their own buy bar here instead
+  if (/^\/products\/[^/]+/.test(pathname || "")) return null;
 
   const isHomeActive = pathname === "/";
-  const isAccountActive =
-    pathname.startsWith("/account") ||
-    pathname.startsWith("/account") ||
-    pathname.startsWith("/profile");
+  const isAccountActive = pathname.startsWith("/account");
   const isCartActive = Boolean(open) || pathname === "/cart";
-  const isWhatsappActive = pathname === "#whatsapp";
+  const accountIcon = (
+    <>
+      <div className="bottom-nav__icon-wrapper">
+        {isAccountActive ? <RiUser3Fill className="bottom-nav__icon" /> : <RiUser3Line className="bottom-nav__icon" />}
+      </div>
+      <span className="bottom-nav__label">Account</span>
+    </>
+  );
 
   return (
     <nav
@@ -65,21 +64,15 @@ export default function BottomNav() {
 
           {/* 2. Account Tab */}
           <Col xs={3}>
-            <button
-              onClick={handleAccountClick}
-              className={`bottom-nav__item bottom-nav__btn ${
-                isAccountActive ? "bottom-nav__item--active" : ""
-              }`}
-            >
-              <div className="bottom-nav__icon-wrapper">
-                {isAccountActive ? (
-                  <RiUser3Fill className="bottom-nav__icon" />
-                ) : (
-                  <RiUser3Line className="bottom-nav__icon" />
-                )}
-              </div>
-              <span className="bottom-nav__label">Account</span>
-            </button>
+            {isLoggedIn ? (
+              <Link href="/account" className={`bottom-nav__item ${isAccountActive ? "bottom-nav__item--active" : ""}`}>
+                {accountIcon}
+              </Link>
+            ) : (
+              <button type="button" onClick={openLogin} className="bottom-nav__item bottom-nav__btn">
+                {accountIcon}
+              </button>
+            )}
           </Col>
 
           {/* 3. Cart Button (Live Count & Drawer Trigger) */}
@@ -107,21 +100,17 @@ export default function BottomNav() {
 
           {/* 4. Whatsapp Button */}
           <Col xs={3}>
-            <Link
-              href="#whatsapp"
-              className={`bottom-nav__item ${
-                isAccountActive ? "bottom-nav__item--active" : ""
-              }`}
+            <a
+              href={SITE_INFO.whatsapp || "/contact"}
+              target={SITE_INFO.whatsapp ? "_blank" : undefined}
+              rel={SITE_INFO.whatsapp ? "noopener noreferrer" : undefined}
+              className="bottom-nav__item"
             >
               <div className="bottom-nav__icon-wrapper">
-                {isAccountActive ? (
-                  <RiWhatsappFill className="bottom-nav__icon" />
-                ) : (
-                  <RiWhatsappLine className="bottom-nav__icon" />
-                )}
+                <RiWhatsappLine className="bottom-nav__icon" />
               </div>
               <span className="bottom-nav__label">Whatsapp</span>
-            </Link>
+            </a>
           </Col>
         </Row>
       </Container>

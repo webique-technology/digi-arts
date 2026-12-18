@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import useDialogFocus from '@/components/admin/useDialogFocus';
 import { FiCheck, FiChevronRight, FiMail, FiMessageCircle, FiPhone, FiSearch, FiX } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { smallImage } from '@/lib/images';
@@ -7,6 +8,8 @@ import { formatPrice } from '@/lib/utils';
 import { useAdmin } from '@/components/admin/AdminProvider';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import ShipmentCard from '@/components/admin/ShipmentCard';
+import PaymentHistory from '@/components/admin/PaymentHistory';
+import OrderActivity from '@/components/admin/OrderActivity';
 
 const STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 const FLOW = ['new', 'confirmed', 'shipped', 'delivered'];
@@ -51,6 +54,8 @@ export default function AdminOrders() {
   const [page, setPage] = useState(1);
   const [st, setSt] = useState({ loading: true, rows: [], meta: {} });
   const [detail, setDetail] = useState(null);
+  const drawerRef = useRef(null);
+  useDialogFocus(drawerRef, !!detail);
   const [cancelling, setCancelling] = useState(false);
 
   const load = useCallback(async () => {
@@ -134,7 +139,7 @@ export default function AdminOrders() {
       </div>
       <div className={`table-wrap${st.loading && st.rows.length ? ' is-refreshing' : ''}`} aria-busy={st.loading}>
         <table className="table">
-          <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th aria-label="Open" /></tr></thead>
+          <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th><span className="visually-hidden">Open</span></th></tr></thead>
           <tbody>
             {st.loading && !st.rows.length ? <tr><td colSpan={6}>Loading…</td></tr> : !st.rows.length ? <tr><td colSpan={6}>No orders found.</td></tr>
               : st.rows.map((o) => (
@@ -169,7 +174,7 @@ export default function AdminOrders() {
 
       {detail && (
         <div className="drawer-backdrop" onClick={() => setDetail(null)}>
-          <aside className="drawer" role="dialog" aria-modal="true" aria-label={`Order ${detail.order_number}`} onClick={(e) => e.stopPropagation()}>
+          <aside ref={drawerRef} className="drawer" role="dialog" aria-modal="true" aria-label={`Order ${detail.order_number}`} onClick={(e) => e.stopPropagation()}>
             <header className="drawer__head">
               <div>
                 <h2>Order {detail.order_number}</h2>
@@ -255,6 +260,17 @@ export default function AdminOrders() {
                   <div className="dcard__actions"><button className="btn btn--sm" disabled={refundBusy} onClick={retryRefund}>Retry refund</button></div>
                 )}
               </section>
+
+              {isOnline(detail) && (
+                <PaymentHistory
+                  orderId={detail.id}
+                  lastUpdate={detail.payment_last_update}
+                  refreshKey={`${detail.payment_last_update?.event_id || ''}:${detail.refund?.state || ''}`}
+                  onError={onError}
+                />
+              )}
+
+              <OrderActivity orderId={detail.id} refreshKey={`${detail.status}:${detail.refund?.state || ''}:${detail.shipment?.awb || ''}`} onError={onError} />
 
               {detail.notes && (
                 <section className="dcard dcard--note">
