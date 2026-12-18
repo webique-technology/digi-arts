@@ -10,11 +10,13 @@ import {
 } from "react-icons/ri";
 import { useAuth } from "@/components/AuthProvider";
 import { apiFetch } from "@/lib/api";
+import DeleteAccountModal from "@/components/accoount/DeleteAccountModal";
 
 export default function SettingsPage() {
   const { user, setUser } = useAuth();
   const [profile, setProfile] = useState({ name: "", email: "", phone: "" });
   const [statusMessage, setStatusMessage] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (user) setProfile({ name: user.name || "", email: user.email || "", phone: user.phone || "" });
@@ -112,15 +114,19 @@ export default function SettingsPage() {
         <button
           type="button"
           className="account-btn account-btn--danger"
-          onClick={() => {
-            if (confirm("Are you sure you want to delete your account?")) {
-              localStorage.removeItem("user_session");
-              window.location.href = "/";
-            }
-          }}
+          onClick={() => setDeleting(true)}
         >
           Delete Account
         </button>
+        <DeleteAccountModal
+          show={deleting}
+          onHide={() => setDeleting(false)}
+          phone={user?.phone}
+          onDeleted={() => {
+            setUser(null);
+            window.location.replace("/?account=deleted");
+          }}
+        />
       </div>
     </div>
   );

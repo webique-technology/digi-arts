@@ -205,7 +205,7 @@ export default function ProductForm({ product }) {
               <Err k="title" />
             </div>
             <div className="field">
-              <label htmlFor="desc" onClick={() => document.getElementById("desc")?.focus()}>Description</label>
+              <label id="desc-label" htmlFor="desc" onClick={() => document.getElementById("desc")?.focus()}>Description</label>
               <RichTextEditor id="desc" compact areaClass="product-desc" value={f.description} onChange={(v) => set("description")({ target: { value: stripHtml(v) ? v : "" } })} />
             </div>
           </section>

@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import useDialogFocus from '@/components/admin/useDialogFocus';
 import { FiCheckCircle, FiChevronRight, FiFileText, FiMail, FiMessageCircle, FiMoreHorizontal, FiPackage, FiMapPin, FiPhone, FiPhoneCall, FiStar, FiTrash2, FiX, FiXCircle } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { useAdmin } from '@/components/admin/AdminProvider';
@@ -36,6 +37,8 @@ export default function AdminBulkEnquiries() {
   const [page, setPage] = useState(1);
   const [st, setSt] = useState({ loading: true, rows: [], meta: {} });
   const [detail, setDetail] = useState(null);
+  const dialogRef = useRef(null);
+  useDialogFocus(dialogRef, !!detail);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [del, setDel] = useState(null);
@@ -193,7 +196,7 @@ export default function AdminBulkEnquiries() {
 
       {detail && (
         <div className="modal-backdrop" onClick={() => setDetail(null)}>
-          <div className="modal enqmodal" role="dialog" aria-modal="true" aria-label={`Bulk enquiry from ${detail.name}`} onClick={stop}>
+          <div ref={dialogRef} className="modal enqmodal" role="dialog" aria-modal="true" aria-label={`Bulk enquiry from ${detail.name}`} onClick={stop}>
             <header className="enqmodal__head">
               <div>
                 <h3>{detail.name}</h3>

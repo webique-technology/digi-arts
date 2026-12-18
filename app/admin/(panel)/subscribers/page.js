@@ -56,7 +56,7 @@ export default function AdminSubscribers() {
       {rows === null ? <p>Loading…</p> : !rows.length ? <p>No subscribers yet.</p> : (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Email</th><th>Subscribed</th><th aria-label="Actions" /></tr></thead>
+            <thead><tr><th>Email</th><th>Subscribed</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
               {rows.map((s) => (
                 <tr key={s.id}>

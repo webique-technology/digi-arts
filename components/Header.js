@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { useRouter } from "next/navigation";
 import Logo from "./Logo";
@@ -14,7 +15,6 @@ import {
   MenuIcon,
 } from "./Icons";
 import { TEST_IDS } from "./testIds";
-import { Col, Row } from "react-bootstrap";
 
 const categoryHref = (slug) => `/products?category=${encodeURIComponent(slug)}`;
 
@@ -36,6 +36,29 @@ export default function Header({ categories }) {
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
   const [q, setQ] = useState("");
+  const [openSub, setOpenSub] = useState(null);
+  const [dismissed, setDismissed] = useState(false);
+  const pathname = usePathname();
+  const navRef = useRef(null);
+
+  useEffect(() => setOpenSub(null), [pathname]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "Escape" || !navRef.current?.contains(document.activeElement)) return;
+      setDismissed(true);
+      if (!openSub) return;
+      setOpenSub(null);
+      navRef.current?.querySelector(`[data-sub-toggle="${openSub}"]`)?.focus();
+    };
+    const onClick = (e) => { if (!navRef.current?.contains(e.target)) setOpenSub(null); };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onClick);
+    };
+  }, [openSub]);
   const { isLoggedIn, openLogin } = useAuth();
 
   const products = productMenu(categories);
@@ -101,48 +124,52 @@ export default function Header({ categories }) {
           <Logo />
         </Link>
 
-        <ul className="nav" aria-label="Main">
-          {NAV.map((n) => (
-            <li key={n.label}>
-              <Link
-                href={n.href}
-                data-testid={TEST_IDS.headerNavigation("desktop", n.href)}
-              >
-                {n.label}
-                {n.children && <ChevronDown />}
-              </Link>
+        <nav className="header__nav" aria-label="Main" ref={navRef}>
+          <ul className="nav">
+            {NAV.map((n) => {
+              const subId = `nav-sub-${n.label.toLowerCase().replace(/\s+/g, "-")}`;
+              const isOpen = openSub === n.label;
+              return (
+                <li
+                  key={n.label}
+                  className={n.children ? `has-sub${isOpen ? " is-open" : ""}${dismissed ? " is-dismissed" : ""}` : undefined}
+                  onMouseLeave={n.children ? () => setDismissed(false) : undefined}
+                  onBlur={n.children ? (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpenSub(null); } : undefined}
+                >
+                  <Link
+                    href={n.href}
+                    aria-current={pathname === n.href ? "page" : undefined}
+                    data-testid={TEST_IDS.headerNavigation("desktop", n.href)}
+                  >
+                    {n.label}
+                  </Link>
+                  {n.children && (
+                    <button
+                      type="button"
+                      className="nav__toggle"
+                      data-sub-toggle={n.label}
+                      aria-expanded={isOpen}
+                      aria-controls={subId}
+                      aria-label={`${n.label} categories`}
+                      onClick={() => { setDismissed(false); setOpenSub(isOpen ? null : n.label); }}
+                    >
+                      <ChevronDown />
+                    </button>
+                  )}
 
-              {n.children && (
-                <div className="nav__sub">
-                  <Row className="justify-content-around">
-                    {n.children.filter((c) => c.children).map((c) => (
-                      <Col lg={2} key={c.href}>
-                        <Link
-                          href={c.href}
-                          data-testid={TEST_IDS.headerNavigation("desktop", c.href)}
-                          className="nav-link-main"
-                        >
-                          {c.label}
-                        </Link>
-                        <ul className="nav__sub--nested p-0">
-                          {c.children.map((sub) => (
-                            <li key={sub.href}>
-                              <Link
-                                href={sub.href}
-                                data-testid={TEST_IDS.headerNavigation("desktop", sub.href)}
-                                className="fw-normal"
-                              >
-                                {sub.label}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </Col>
-                    ))}
-                    {n.children.some((c) => !c.children) && (
-                      <Col lg={2}>
-                        {n.children.filter((c) => !c.children).map((c) => (
-                          <div key={c.href}>
+                  {n.children && (
+                    <div
+                      className="nav__sub"
+                      id={subId}
+                      onClick={(e) => {
+                        if (!e.target.closest("a")) return;
+                        setOpenSub(null);
+                        setDismissed(true);
+                      }}
+                    >
+                      <ul className="nav__grid">
+                        {n.children.filter((c) => c.children).map((c) => (
+                          <li key={c.href} className="nav__group">
                             <Link
                               href={c.href}
                               data-testid={TEST_IDS.headerNavigation("desktop", c.href)}
@@ -150,16 +177,42 @@ export default function Header({ categories }) {
                             >
                               {c.label}
                             </Link>
-                          </div>
+                            <ul aria-label={c.label}>
+                              {c.children.map((sub) => (
+                                <li key={sub.href}>
+                                  <Link href={sub.href} data-testid={TEST_IDS.headerNavigation("desktop", sub.href)}>
+                                    {sub.label}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </li>
                         ))}
-                      </Col>
-                    )}
-                  </Row>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+                        {n.children.some((c) => !c.children) && (
+                          <li className="nav__group">
+                            <ul aria-label={`More ${n.label.toLowerCase()}`}>
+                              {n.children.filter((c) => !c.children).map((c) => (
+                                <li key={c.href}>
+                                  <Link
+                                    href={c.href}
+                                    data-testid={TEST_IDS.headerNavigation("desktop", c.href)}
+                                    className="nav-link-main"
+                                  >
+                                    {c.label}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
         <div className="header__icons">
           <button
