@@ -2,11 +2,56 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Container, Row, Col, Form } from "react-bootstrap";
-import { FaFacebookF, FaInstagram, FaTwitter, FaYoutube } from "react-icons/fa";
+import { FaFacebookF, FaInstagram, FaWhatsapp, FaYoutube, FaLock } from "react-icons/fa";
 import { HiOutlineMail, HiOutlinePhone } from "react-icons/hi";
+import { FiArrowRight, FiRefreshCw, FiAward } from "react-icons/fi";
+import { SiVisa, SiMastercard, SiPhonepe } from "react-icons/si";
 import { apiUrl } from "@/lib/api";
-import Logo from "./Logo"; // Or replace with <Image src="/images/logo.png" ... />
+import { SITE_INFO } from "@/data/site";
+
+const EMAIL = "digiartsstore@gmail.com";
+const PHONE = { href: "tel:+91982831883", label: "+91 9828 31883" };
+
+const SOCIALS = [
+  { label: "Instagram", href: SITE_INFO.instagram || "https://www.instagram.com/digi_arts11", Icon: FaInstagram },
+  { label: "WhatsApp", href: SITE_INFO.whatsapp, Icon: FaWhatsapp },
+  { label: "Facebook", href: SITE_INFO.facebook, Icon: FaFacebookF },
+  { label: "YouTube", href: SITE_INFO.youtube, Icon: FaYoutube },
+].filter((s) => s.href);
+
+const COLUMNS = [
+  {
+    title: "Shop",
+    links: [
+      { label: "All products", href: "/products" },
+      { label: "Best sellers", href: "/products?bestseller=1" },
+      { label: "Bulk orders", href: "/bulk-order" },
+      { label: "My account", href: "/account" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About us", href: "/about" },
+      { label: "Blogs", href: "/blog" },
+      { label: "Contact us", href: "/contact" },
+    ],
+  },
+  {
+    title: "Policies",
+    links: [
+      { label: "Privacy policy", href: "/privacy-policy" },
+      { label: "Terms of service", href: "/terms-of-service" },
+      { label: "Refund policy", href: "/refund-policy" },
+    ],
+  },
+];
+
+const PROMISES = [
+  { Icon: FaLock, title: "Secure payments", text: "UPI, cards & net banking via PhonePe" },
+  { Icon: FiAward, title: "100% authentic", text: "Genuine Digi Art’s products" },
+  { Icon: FiRefreshCw, title: "Easy returns", text: "See our refund policy", href: "/refund-policy" },
+];
 
 export default function Footer() {
   const [email, setEmail] = useState("");
@@ -26,9 +71,8 @@ export default function Footer() {
         body: JSON.stringify({ email: email.trim() }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok || json.success === false)
-        throw new Error(json.message || "Could not subscribe right now");
-      setMsg({ ok: true, text: "Thanks for subscribing!" });
+      if (!res.ok || json.success === false) throw new Error(json.message || "Could not subscribe right now");
+      setMsg({ ok: true, text: "Thanks for subscribing! Watch your inbox for festive offers." });
       setEmail("");
     } catch (err) {
       setMsg({ ok: false, text: err.message });
@@ -39,189 +83,106 @@ export default function Footer() {
 
   return (
     <footer className="da-footer">
-      <div className="da-footer__main">
-        <Container>
-          <Row className="gy-4">
-            {/* Column 1: Brand / Logo + Newsletter + Social Icons */}
-            <Col xs={12} md={6} lg={5} className="da-footer__col-brand pe-lg-4">
-              <div className="da-footer__brand-wrap">
-                <Link
-                  href="/"
-                  className="da-footer__brand-link"
-                  aria-label="DigiArts Home"
-                >
-                  {/* Brand Logo Slot: Use <Logo /> or keep the text */}
-                  <span className="da-footer__brand-title">DigiArts</span>
-                  {/* If using an image/component logo, uncomment below: */}
-                  {/* <Logo className="da-footer__logo-img" /> */}
-                </Link>
+      <div className="container">
+        <ul className="da-footer__promises">
+          {PROMISES.map(({ Icon, title, text, href }) => (
+            <li key={title}>
+              <span className="da-footer__promise-icon" aria-hidden="true"><Icon /></span>
+              <span>
+                <strong>{title}</strong>
+                {href ? <Link href={href}>{text}</Link> : <small>{text}</small>}
+              </span>
+            </li>
+          ))}
+        </ul>
 
-                <p className="da-footer__tagline">
-                  Curating premium festive products and home decor that
-                  celebrate Indian traditions with modern elegance.
-                </p>
-              </div>
-
-              {/* Newsletter Form */}
-              <div className="da-footer__newsletter">
-                <h4 className="da-footer__newsletter-title">
-                  Subscribe to our newsletter
-                </h4>
-                <Form
-                  onSubmit={handleSubscribe}
-                  className="da-footer__form d-flex"
-                >
-                  <Form.Control
-                    type="email"
-                    placeholder="Enter your email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="da-footer__input"
-                    aria-label="Enter your email"
-                    required
-                  />
-                  <button
-                    type="submit"
-                    className="da-footer__subscribe-btn"
-                    disabled={busy}
-                  >
-                    {busy ? "…" : "Subscribe"}
-                  </button>
-                </Form>
-                {msg && (
-                  <p
-                    className="small mt-2 mb-0"
-                    style={{ color: msg.ok ? "#c8ecd2" : "#ffc2b8" }}
-                    role="status"
-                  >
-                    {msg.text}
-                  </p>
-                )}
-              </div>
-
-              
-            </Col>
-
-            {/* Column 2: Company */}
-            <Col xs={6} sm={4} lg={2} className="da-footer__col-links">
-              <h3 className="da-footer__heading">Company</h3>
-              <ul className="da-footer__list">
-                <li>
-                  <Link href="/about">About Us</Link>
-                </li>
-                <li>
-                  <Link href="/blog">Blogs</Link>
-                </li>
-                <li>
-                  <Link href="/contact">Contact Us</Link>
-                </li>
+        <div className="da-footer__main">
+          <div className="da-footer__brand">
+            <Link href="/" className="da-footer__brand-title" aria-label="Digi Art’s Store home">
+              Digi Art’s
+            </Link>
+            <p className="da-footer__tagline">
+              Premium festive products and home décor that celebrate Indian traditions with modern elegance.
+            </p>
+            <ul className="da-footer__contact">
+              <li>
+                <a href={`mailto:${EMAIL}`}>
+                  <HiOutlineMail aria-hidden="true" />
+                  {EMAIL}
+                </a>
+              </li>
+              <li>
+                <a href={PHONE.href}>
+                  <HiOutlinePhone aria-hidden="true" />
+                  {PHONE.label}
+                </a>
+              </li>
+            </ul>
+            {SOCIALS.length > 0 && (
+              <ul className="da-footer__socials" aria-label="Follow us">
+                {SOCIALS.map(({ label, href, Icon }) => (
+                  <li key={label}>
+                    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`}>
+                      <Icon aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
               </ul>
-            </Col>
+            )}
+          </div>
 
-            {/* Column 3: Help */}
-            <Col xs={6} sm={4} lg={2} className="da-footer__col-links">
-              <h3 className="da-footer__heading">Policies</h3>
-              <ul className="da-footer__list">
-                 <li>
-                  <Link href="/privacy-policy">Privacy Policy</Link>
-                </li>
-                <li>
-                  <Link href="/terms-of-service">Terms of Service</Link>
-                </li>
-                <li>
-                  <Link href="/refund-policy">Refund Policy</Link>
-                </li>
+          {COLUMNS.map((col) => (
+            <nav key={col.title} className="da-footer__col" aria-labelledby={`footer-${col.title.toLowerCase()}`}>
+              <h2 id={`footer-${col.title.toLowerCase()}`} className="da-footer__heading">{col.title}</h2>
+              <ul>
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href}>{l.label}</Link>
+                  </li>
+                ))}
               </ul>
-            </Col>
+            </nav>
+          ))}
 
-            {/* Column 4: Policies & Contact */}
-            <Col
-              xs={12}
-              sm={4}
-              lg={3}
-              className="da-footer__col-policies ps-lg-4"
-            >
-              <h3 className="da-footer__heading">Follow us</h3>
-              <div className="da-footer__direct-contact d-flex flex-column gap-2 pt-1">
-                <a
-                  href="mailto:digiartsstore@gmail.com"
-                  className="da-footer__contact-item d-flex align-items-center gap-2"
-                >
-                  <HiOutlineMail className="da-footer__contact-icon" />
-                  <span>digiartsstore@gmail.com</span>
-                </a>
-                <a
-                  href="tel:+91982831883"
-                  className="da-footer__contact-item d-flex align-items-center gap-2"
-                >
-                  <HiOutlinePhone className="da-footer__contact-icon" />
-                  <span>+91 9828 31883</span>
-                </a>
-                {/* Social Media Links */}
-              <div className="da-footer__socials d-flex gap-2 mt-3">
-                <a
-                  href="https://facebook.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Facebook"
-                  className="da-footer__social-btn"
-                >
-                  <FaFacebookF />
-                </a>
-                <a
-                  href="https://www.instagram.com/digi_arts11?xtok=MWY0aHRvbWt5cndzOQ=="
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                  className="da-footer__social-btn"
-                >
-                  <FaInstagram />
-                </a>
-                <a
-                  href="https://twitter.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Twitter"
-                  className="da-footer__social-btn"
-                >
-                  <FaTwitter />
-                </a>
-                <a
-                  href="https://youtube.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="YouTube"
-                  className="da-footer__social-btn"
-                >
-                  <FaYoutube />
-                </a>
-              </div>
-              </div>
-            </Col>
-          </Row>
-        </Container>
+          <div className="da-footer__newsletter">
+            <h2 className="da-footer__heading" id="footer-newsletter">Get festive offers first</h2>
+            <p>New collections and subscriber-only deals. No spam.</p>
+            <form onSubmit={handleSubscribe} className="da-footer__form" aria-labelledby="footer-newsletter">
+              <label htmlFor="footer-email" className="visually-hidden">Email address</label>
+              <input
+                id="footer-email"
+                type="email"
+                placeholder="Your email address"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+              <button type="submit" disabled={busy} aria-label="Subscribe">
+                {busy ? "…" : <FiArrowRight aria-hidden="true" />}
+              </button>
+            </form>
+            <p className={`da-footer__msg ${msg ? (msg.ok ? "is-ok" : "is-err") : ""}`} role="status" aria-live="polite">
+              {msg?.text}
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Sub-Footer Bottom Bar */}
       <div className="da-footer__bottom">
-        <Container>
-          <div className="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
-            <span className="da-footer__copyright text-center text-md-start">
-              &copy; {new Date().getFullYear()} Digi Arts. All rights reserved.
-            </span>
-
-            <div className="da-footer__badges d-flex align-items-center justify-content-center flex-wrap gap-2">
-              <span>Secure Payments</span>
-              <span className="da-footer__dot">•</span>
-              <span>100% Authentic Products</span>
-              <span className="da-footer__dot">•</span>
-              <span>Easy Returns</span>
-            </div>
-
-            <div className="da-footer__developer text-center text-md-end">
-            <span>Design & Developed by <a href="https://webique.in" target="_blank" rel="noopener noreferrer" className="text-decoration-underline">Webique Technology</a></span></div>
-          </div>
-        </Container>
+        <div className="container da-footer__bottom-inner">
+          <span>&copy; {new Date().getFullYear()} Digi Art’s Store. All rights reserved.</span>
+          <span className="da-footer__pay" aria-label="We accept UPI, PhonePe, Visa and Mastercard">
+            <span className="da-footer__pay-badge da-footer__pay-badge--upi" aria-hidden="true">UPI</span>
+            <span className="da-footer__pay-badge" aria-hidden="true"><SiPhonepe style={{ color: "#5f259f" }} /></span>
+            <span className="da-footer__pay-badge" aria-hidden="true"><SiVisa style={{ color: "#1a1f71" }} /></span>
+            <span className="da-footer__pay-badge" aria-hidden="true"><SiMastercard style={{ color: "#eb001b" }} /></span>
+          </span>
+          <span>
+            Designed &amp; developed by{" "}
+            <a href="https://webique.in" target="_blank" rel="noopener noreferrer">Webique Technology</a>
+          </span>
+        </div>
       </div>
     </footer>
   );
