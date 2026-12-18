@@ -191,7 +191,7 @@ export default function AdminCategories() {
         <section className="panel panel--flush asplit__main">
           <div className="table-wrap table-wrap--flush">
             <table className="table cattree">
-              <thead><tr><th aria-label="Order" /><th>Name</th><th>Products</th><th>In menu</th><th>Status</th><th aria-label="Actions" /></tr></thead>
+              <thead><tr><th><span className="visually-hidden">Order</span></th><th>Name</th><th>Products</th><th>In menu</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 {loading ? <tr><td colSpan={6}>Loading…</td></tr> : !rows.length ? <tr><td colSpan={6}>No categories yet.</td></tr>
                   : !visibleParents.length ? <tr><td colSpan={6}>No categories match “{q}”.</td></tr>

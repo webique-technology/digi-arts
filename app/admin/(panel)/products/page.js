@@ -101,7 +101,7 @@ export default function AdminProducts() {
 
       <div className={`table-wrap${st.loading && st.rows.length ? ' is-refreshing' : ''}`} aria-busy={st.loading}>
         <table className="table table--products">
-          <thead><tr><th className="table__media" aria-label="Image" /><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th className="table__c table__wrap">Best seller</th><th>Active</th><th aria-label="Actions" /></tr></thead>
+          <thead><tr><th className="table__media"><span className="visually-hidden">Image</span></th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th className="table__c table__wrap">Best seller</th><th>Active</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {st.loading && !st.rows.length ? <tr><td colSpan={8}>Loading…</td></tr>
               : !st.rows.length ? <tr><td colSpan={8}>{filtered ? 'No products match these filters.' : 'No products yet.'}</td></tr>

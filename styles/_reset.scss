@@ -10,6 +10,7 @@
 }
 
 html {
+    --font-heading: var(--font-body);
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
 }

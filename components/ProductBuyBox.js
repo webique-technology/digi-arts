@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FaLock } from "react-icons/fa";
+import { FiMinus, FiPlus } from "react-icons/fi";
 import Link from 'next/link';
 import { useCart } from "./CartProvider";
 import AddToCartButton from "./AddToCartButton";
@@ -20,6 +20,9 @@ export default function ProductBuyBox({
 
   const isSoldOut =
     !inStock || (product?.stock != null && Number(product.stock) <= 0);
+
+  const maxQty = Math.max(1, Math.min(99, product?.stock != null ? Number(product.stock) : 99));
+  const step = (d) => setQuantity((q) => Math.min(maxQty, Math.max(1, q + d)));
 
   const handleBuyNow = () => {
     if (isSoldOut || preview) return;
@@ -136,6 +139,29 @@ export default function ProductBuyBox({
   Bulk Order Enquiry
 </Link>
         </div>
+      </div>
+
+      <div className="pbar-spacer d-md-none" aria-hidden="true" />
+      <div className="pbar d-md-none" role="region" aria-label="Buy this product">
+        <div className="pbar__qty">
+          <button type="button" onClick={() => step(-1)} disabled={isSoldOut || quantity <= 1} aria-label="Decrease quantity">
+            <FiMinus aria-hidden="true" />
+          </button>
+          <span aria-live="polite" aria-label={`Quantity ${quantity}`}>{quantity}</span>
+          <button type="button" onClick={() => step(1)} disabled={isSoldOut || quantity >= maxQty} aria-label="Increase quantity">
+            <FiPlus aria-hidden="true" />
+          </button>
+        </div>
+        <AddToCartButton
+          product={{ ...product, selectedSize: size }}
+          qty={quantity}
+          icon={false}
+          preview={preview}
+          className="pbar__add"
+        />
+        <button type="button" onClick={handleBuyNow} disabled={isSoldOut} className="pbar__buy">
+          Buy now
+        </button>
       </div>
     </div>
   );

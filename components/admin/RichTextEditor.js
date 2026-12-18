@@ -58,11 +58,11 @@ export default function RichTextEditor({ id, value, onChange, compact = false, a
         </button>}
       </div>
       {mode === 'visual' ? (
-        <div id={id} ref={ref} className={`rte__area ${areaClass}`} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
+        <div id={id} ref={ref} className={`rte__area ${areaClass}`} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-labelledby={`${id}-label`}
           onInput={(e) => onChange(e.currentTarget.innerHTML)}
           onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); }} />
       ) : (
-        <textarea id={id} className="rte__html" value={value} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
+        <textarea id={id} aria-labelledby={`${id}-label`} className="rte__html" value={value} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
       )}
     </div>
   );

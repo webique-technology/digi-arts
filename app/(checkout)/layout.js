@@ -1,4 +1,5 @@
 import CartProvider from "@/components/CartProvider";
+import AuthProvider from "@/components/AuthProvider";
 
 export const metadata = {
   title: "Checkout",
@@ -7,5 +8,9 @@ export const metadata = {
 
 // Standalone checkout: no site header/footer, just the checkout sheet.
 export default function CheckoutLayout({ children }) {
-  return <CartProvider>{children}</CartProvider>;
+  return (
+    <CartProvider>
+      <AuthProvider redirectOnLogin={null}>{children}</AuthProvider>
+    </CartProvider>
+  );
 }
