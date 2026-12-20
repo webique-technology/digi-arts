@@ -485,3 +485,81 @@
     font-weight: 600;
   }
 }
+
+.checkout-items__note {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: #fdf1ee;
+  color: #8a3a26;
+  font-size: 0.8rem;
+}
+
+.checkout-item {
+  gap: 0.75rem;
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.4rem;
+  }
+
+  &__remove {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    color: #6b6b6b;
+    font-size: 0.78rem;
+
+    &:hover:not(:disabled) {
+      color: #b42318;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #c8452d;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+}
+
+.checkout-qty {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #ddd5cc;
+  border-radius: 999px;
+  background: #fff;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #242424;
+    font-size: 0.8rem;
+
+    &:disabled {
+      color: #c4bcb3;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #c8452d;
+      outline-offset: 1px;
+    }
+  }
+
+  span {
+    min-width: 1.6rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+  }
+}

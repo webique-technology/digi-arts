@@ -4,8 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FiMinus, FiPlus } from "react-icons/fi";
 import Link from 'next/link';
-import { useCart } from "./CartProvider";
+import { toCartItem } from "./CartProvider";
+import { startBuyNow, BUY_NOW_PATH } from "@/lib/buyNow";
 import AddToCartButton from "./AddToCartButton";
+import useShipping from "@/lib/useShipping";
+import { rupee, shippingFor, quantityLineTotal } from "@/lib/utils";
 
 export default function ProductBuyBox({
   product,
@@ -16,7 +19,9 @@ export default function ProductBuyBox({
   const [quantity, setQuantity] = useState(1);
   const [size, setSize] = useState("free"); // 1. Added missing state
   const router = useRouter();
-  const { add } = useCart();
+  const ship = useShipping();
+  const lineTotal = quantityLineTotal(Number(price) || 0, quantity);
+  const delivery = shippingFor(lineTotal, ship);
 
   const isSoldOut =
     !inStock || (product?.stock != null && Number(product.stock) <= 0);
@@ -26,11 +31,8 @@ export default function ProductBuyBox({
 
   const handleBuyNow = () => {
     if (isSoldOut || preview) return;
-    add({ ...product, selectedSize: size }, quantity, {
-      preview,
-      openDrawer: false,
-    });
-    router.push("/checkout");
+    startBuyNow(toCartItem({ ...product, selectedSize: size }, quantity));
+    router.push(BUY_NOW_PATH);
   };
 
   return (
@@ -71,19 +73,24 @@ export default function ProductBuyBox({
         </select>
       </div>
 
-      <div className="delivery-info-row">
-  <i className="bi bi-truck"></i>
-
-  <div className="delivery-info-content">
-    <span className="delivery-info-title">
-      Free Delivery
-    </span>
-  </div>
-
-  <span className="delivery-info-price">
-    ₹0.0
-  </span>
-</div>
+      {ship.ready && (
+        <div className="delivery-info-row">
+          <i className="bi bi-truck" aria-hidden="true"></i>
+          <div className="delivery-info-content">
+            <span className="delivery-info-title">
+              {delivery === 0 ? "Free delivery" : "Delivery"}
+            </span>
+            {ship.mode === "free_above" && delivery > 0 && (
+              <small className="d-block text-muted">
+                Free on orders of {rupee(ship.free_above)} or more
+              </small>
+            )}
+          </div>
+          <span className="delivery-info-price">
+            {delivery === 0 ? "Free" : rupee(delivery)}
+          </span>
+        </div>
+      )}
 
       {/* Size Select */}
       {/* <div className="mb-3">

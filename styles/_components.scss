@@ -2576,3 +2576,70 @@ img.img-fallback {
   background: #f1ede8;
   object-fit: contain !important;
 }
+
+.site-notice {
+  position: fixed;
+  z-index: 1080;
+  top: 96px;
+  left: 50%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: min(420px, calc(100vw - 2rem));
+  padding: 0.9rem 1rem;
+  border-left: 4px solid #1d6b3a;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  transform: translateX(-50%);
+  animation: site-notice-in 0.25s ease-out;
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    color: #242424;
+    font-size: 0.95rem;
+  }
+
+  span {
+    color: #555;
+    font-size: 0.85rem;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    color: #1d6b3a;
+    font-size: 1.4rem;
+  }
+
+  &__close {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #555;
+    font-size: 1.2rem;
+    line-height: 1;
+
+    &:focus-visible {
+      outline: 2px solid #c8452d;
+      outline-offset: 2px;
+    }
+  }
+}
+
+@keyframes site-notice-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-notice {
+    animation: none;
+  }
+}

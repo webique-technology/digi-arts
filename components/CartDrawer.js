@@ -3,16 +3,19 @@ import Link from 'next/link';
 import { useCallback, useEffect } from 'react';
 import { useCart } from './CartProvider';
 import { imageUrl } from '@/lib/api';
-import { formatPrice, rupee, FREE_SHIPPING_ABOVE, quantityDiscount, quantityLineTotal, quantityUnitPrice } from '@/lib/utils';
+import { formatPrice, rupee, quantityDiscount, quantityLineTotal, quantityUnitPrice } from '@/lib/utils';
+import useShipping from '@/lib/useShipping';
 import { CloseIcon, TrashIcon, CheckIcon } from './Icons';
 import { TEST_IDS } from './testIds';
 
 export default function CartDrawer() {
   const { items, open, setOpen, setQty, remove, subtotal, count, hasPreviewItems } = useCart();
   const close = useCallback(() => setOpen(false), [setOpen]);
-  const toFree = Math.max(0, FREE_SHIPPING_ABOVE - subtotal);
+  const ship = useShipping();
+  const goal = ship.free_above;
+  const toFree = Math.max(0, goal - subtotal);
   const done = toFree === 0;
-  const progress = Math.min((subtotal / FREE_SHIPPING_ABOVE) * 100, 100);
+  const progress = Math.min((subtotal / goal) * 100, 100);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -36,13 +39,18 @@ export default function CartDrawer() {
           <div className="cart__empty"><p>Your cart is empty</p><Link href="/products" className="btn" onClick={close}>Continue shopping</Link></div>
         ) : (
           <>
-            <div className="cart__mile">
-              <p role="status" className={done ? 'is-done' : ''}>{done ? 'You have successfully reached the milestone' : <>Add <strong>{formatPrice(toFree)}</strong> more to get free shipping</>}</p>
-              <div className="cart__track" role="progressbar" aria-label="Progress toward free shipping" aria-valuemin="0" aria-valuemax={FREE_SHIPPING_ABOVE} aria-valuenow={Math.min(subtotal, FREE_SHIPPING_ABOVE)}>
-                <div className="cart__bar"><span style={{ width: `${progress}%` }} /></div>
-                <div className={`cart__goal ${done ? 'is-done' : ''}`}><small>{rupee(FREE_SHIPPING_ABOVE)}</small><span>{done && <CheckIcon />}</span><small>Free shipping</small></div>
+            {ship.ready && ship.mode === 'free_above' && (
+              <div className="cart__mile">
+                <p role="status" className={done ? 'is-done' : ''}>{done ? 'You’ve unlocked free shipping' : <>Add <strong>{formatPrice(toFree)}</strong> more to get free shipping</>}</p>
+                <div className="cart__track" role="progressbar" aria-label="Progress toward free shipping" aria-valuemin="0" aria-valuemax={goal} aria-valuenow={Math.min(subtotal, goal)}>
+                  <div className="cart__bar"><span style={{ width: `${progress}%` }} /></div>
+                  <div className={`cart__goal ${done ? 'is-done' : ''}`}><small>{rupee(goal)}</small><span>{done && <CheckIcon />}</span><small>Free shipping</small></div>
+                </div>
               </div>
-            </div>
+            )}
+            {ship.ready && ship.mode === 'free' && (
+              <div className="cart__mile"><p className="is-done">Free shipping on every order</p></div>
+            )}
 
             <ul className="cart__items">
               {items.map((i) => {

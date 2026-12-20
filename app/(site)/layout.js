@@ -10,6 +10,7 @@ import { SITE_INFO } from "@/data/site";
 import AuthProvider from "@/components/AuthProvider";
 import { getCategoryTree } from "@/lib/catalog";
 import AnnouncementBar from "@/components/AnnouncementBar";
+import AccountDeletedNotice from "@/components/AccountDeletedNotice";
 
 export default async function SiteLayout({ children }) {
   const categories = await getCategoryTree();
@@ -29,6 +30,7 @@ export default async function SiteLayout({ children }) {
         <main>{children}</main>
         <Footer />
         <CartDrawer />
+        <AccountDeletedNotice />
 
         {/* 2. Added Mobile Bottom Navigation */}
         <BottomNav />
