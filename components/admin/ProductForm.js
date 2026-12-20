@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FiArrowLeft, FiStar } from "react-icons/fi";
+import { FiArrowLeft, FiStar, FiZap } from "react-icons/fi";
 import { adminFetch } from "@/lib/api";
 import { smallImage } from "@/lib/images";
 import { descriptionHtml, stripHtml } from "@/lib/utils";
@@ -33,6 +33,7 @@ export default function ProductForm({ product }) {
     stock: product?.stock ?? 0,
     status: String(product?.status ?? 1),
     is_bestseller: String(product?.is_bestseller ?? 0),
+    is_deal: String(product?.is_deal ?? 0),
     description: descriptionHtml(product?.description || ""),
     meta_title: product?.meta_title || product?.title || "",
     meta_description: product?.meta_description || seoDescription(product?.description),
@@ -172,6 +173,7 @@ export default function ProductForm({ product }) {
   );
   const active = f.status === "1";
   const best = f.is_bestseller === "1";
+  const deal = f.is_deal === "1";
   const errorCount = Object.keys(errors).length;
 
   return (
@@ -269,6 +271,10 @@ export default function ProductForm({ product }) {
             <div className="pform__toggle">
               <span><FiStar aria-hidden="true" />Best seller<small>Shown on the home page</small></span>
               <button type="button" role="switch" aria-checked={best} aria-label="Best seller" className="switch" onClick={() => set("is_bestseller")({ target: { value: best ? "0" : "1" } })}><span /></button>
+            </div>
+            <div className="pform__toggle">
+              <span><FiZap aria-hidden="true" />Deal of the day<small>Shown in Deals of the Day on the home page</small></span>
+              <button type="button" role="switch" aria-checked={deal} aria-label="Deal of the day" className="switch" onClick={() => set("is_deal")({ target: { value: deal ? "0" : "1" } })}><span /></button>
             </div>
           </section>
 

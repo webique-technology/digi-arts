@@ -5,15 +5,16 @@ import { imageUrl } from "@/lib/api";
 import {
   formatPrice,
   shippingFor,
-  FREE_SHIPPING_ABOVE,
   quantityDiscount,
   quantityLineTotal,
   quantityUnitPrice,
 } from "@/lib/utils";
+import useShipping from "@/lib/useShipping";
 import { TEST_IDS } from "./testIds";
 
 export default function CartView() {
   const { items, ready, setQty, remove, subtotal, hasPreviewItems } = useCart();
+  const shipCfg = useShipping();
   if (!ready)
     return (
       <div className="cartpage__loading skeleton" style={{ height: 240 }} />
@@ -28,11 +29,9 @@ export default function CartView() {
         </Link>
       </div>
     );
-  const ship = shippingFor(subtotal);
-  const freeShippingProgress = Math.min(
-    (subtotal / FREE_SHIPPING_ABOVE) * 100,
-    100,
-  );
+  const ship = shippingFor(subtotal, shipCfg);
+  const goal = shipCfg.free_above;
+  const freeShippingProgress = Math.min((subtotal / goal) * 100, 100);
   return (
     <div className="cartpage">
       <div className="cartpage__list">
@@ -97,23 +96,30 @@ export default function CartView() {
             {items.reduce((count, item) => count + item.qty, 0)} items
           </span>
         </div>
-        <div className="summary__shipping">
-          <p>
-            {ship === 0
-              ? "You’ve unlocked free shipping."
-              : `You’re ${formatPrice(FREE_SHIPPING_ABOVE - subtotal)} away from free shipping.`}
-          </p>
-          <div
-            className="summary__progress"
-            role="progressbar"
-            aria-label="Progress toward free shipping"
-            aria-valuemin="0"
-            aria-valuemax={FREE_SHIPPING_ABOVE}
-            aria-valuenow={Math.min(subtotal, FREE_SHIPPING_ABOVE)}
-          >
-            <span style={{ width: `${freeShippingProgress}%` }} />
+        {shipCfg.ready && shipCfg.mode === "free_above" && (
+          <div className="summary__shipping">
+            <p>
+              {ship === 0
+                ? "You’ve unlocked free shipping."
+                : `You’re ${formatPrice(goal - subtotal)} away from free shipping.`}
+            </p>
+            <div
+              className="summary__progress"
+              role="progressbar"
+              aria-label="Progress toward free shipping"
+              aria-valuemin="0"
+              aria-valuemax={goal}
+              aria-valuenow={Math.min(subtotal, goal)}
+            >
+              <span style={{ width: `${freeShippingProgress}%` }} />
+            </div>
           </div>
-        </div>
+        )}
+        {shipCfg.ready && shipCfg.mode === "free" && (
+          <div className="summary__shipping">
+            <p>Free shipping on every order.</p>
+          </div>
+        )}
         <div className="summary__row">
           <span>Subtotal</span>
           <span>{formatPrice(subtotal)}</span>

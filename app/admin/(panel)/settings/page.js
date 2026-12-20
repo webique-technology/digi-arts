@@ -4,6 +4,7 @@ import { FiCheck, FiCircle, FiEye, FiEyeOff, FiLock } from 'react-icons/fi';
 import { adminFetch, setCsrf } from '@/lib/api';
 import { useAdmin } from '@/components/admin/AdminProvider';
 import AnnouncementSettings from '@/components/admin/AnnouncementSettings';
+import ShippingSettings from '@/components/admin/ShippingSettings';
 
 const MIN = 10;
 const MAX = 128;
@@ -116,6 +117,8 @@ export default function Settings() {
       </section>
 
       <AnnouncementSettings />
+
+      <ShippingSettings />
 
       <section className="panel">
         <div className="settings__head">

@@ -7,11 +7,14 @@ import { Container, Row, Col, Form } from "react-bootstrap";
 import { useCart } from "./CartProvider";
 import { apiFetch, apiUrl, imageUrl } from "@/lib/api";
 import { rupee, shippingFor, onlyDigits, quantityLineTotal } from "@/lib/utils";
+import useShipping from "@/lib/useShipping";
 import { FaQuestionCircle, FaLock, FaCheckCircle } from "react-icons/fa";
+import { FiMinus, FiPlus, FiTrash2 } from "react-icons/fi";
 import { SiVisa, SiMastercard, SiPhonepe, SiGooglepay, SiPaytm } from "react-icons/si";
 import { useAuth } from "./AuthProvider";
 import Logo from "./Logo";
 import { INDIAN_STATES as STATES } from "@/lib/states";
+import { isBuyNowUrl, readBuyNow, saveBuyNow, markBuyNowOrder, endBuyNow } from "@/lib/buyNow";
 import { idempotencyKeyFor, resetCheckoutAttempt, saveOrderToken, isPhonePePayPage } from "@/lib/payments";
 
 
@@ -32,7 +35,32 @@ const EMPTY_FORM = {
 
 export default function CheckoutFlow() {
   const router = useRouter();
-  const { items, ready, subtotal, clear, remove, hasPreviewItems } = useCart();
+  const cart = useCart();
+  const shipCfg = useShipping();
+  // undefined until the URL is read; null = checking out the cart; [item] = "Buy now" for one product
+  const [buyNow, setBuyNow] = useState(undefined);
+  useEffect(() => {
+    const item = isBuyNowUrl() ? readBuyNow() : null;
+    setBuyNow(item ? [item] : null);
+  }, []);
+  const updateBuyNow = (next) => {
+    saveBuyNow(next[0] || null);
+    setBuyNow(next);
+  };
+
+  const items = buyNow || cart.items;
+  const ready = cart.ready && buyNow !== undefined;
+  const subtotal = buyNow
+    ? Math.round(buyNow.reduce((n, i) => n + quantityLineTotal(i.price, i.qty), 0) * 100) / 100
+    : cart.subtotal;
+  const hasPreviewItems = items.some((i) => i.preview);
+  const maxQtyOf = (i) => Math.max(1, Math.min(50, Number(i.stock) || 50));
+  const setQty = (item, q) => {
+    if (!buyNow) return cart.setQty(item, q);
+    updateBuyNow(q <= 0 ? [] : buyNow.map((i) => (i.key === item.key ? { ...i, qty: Math.min(maxQtyOf(i), q) } : i)));
+  };
+  const remove = (item) => (buyNow ? updateBuyNow(buyNow.filter((i) => i.key !== item.key)) : cart.remove(item));
+  const clear = () => (buyNow ? (endBuyNow(), setBuyNow([])) : cart.clear());
 
   const [f, setF] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -120,6 +148,11 @@ export default function CheckoutFlow() {
     }
   }, []);
 
+  const couponCode = coupon?.code;
+  useEffect(() => {
+    if (couponCode) applyCode(couponCode, subtotal);
+  }, [subtotal]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [offers, setOffers] = useState([]);
   useEffect(() => {
     fetch(apiUrl("/coupons"))
@@ -131,7 +164,7 @@ export default function CheckoutFlow() {
   const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
   const isAddressFilled =
     f.address.trim().length > 3 && f.city.trim() && /^\d{6}$/.test(f.pincode);
-  const ship = isAddressFilled ? shippingFor(subtotal) : 0;
+  const ship = isAddressFilled ? shippingFor(subtotal, shipCfg) : 0;
   const total = Math.max(
     0,
     Math.round((subtotal - discount + ship) * 100) / 100,
@@ -237,6 +270,7 @@ export default function CheckoutFlow() {
       }
 
       if (data.payment_method === "phonepe") {
+        if (buyNow) markBuyNowOrder(data.order_number);
         if (data.payment_status === "pending" && isPhonePePayPage(data.redirect_url)) {
           leaving = true;
           window.location.assign(data.redirect_url);
@@ -277,7 +311,7 @@ export default function CheckoutFlow() {
     return (
       <Container className="py-5 text-center">
         <div className="p-5 border rounded-3 bg-white shadow-sm max-w-md mx-auto">
-          <h2 className="fw-bold mb-3">Your cart is empty</h2>
+          <h2 className="fw-bold mb-3">{buyNow ? "Nothing to check out" : "Your cart is empty"}</h2>
           <p className="text-muted mb-4">
             Add products to your cart before proceeding to checkout.
           </p>
@@ -656,10 +690,15 @@ export default function CheckoutFlow() {
                 >
                   {/* Items List */}
                   <div className="checkout-items mb-3">
+                    {buyNow && (
+                      <p className="checkout-items__note">
+                        Buying this item only. Your cart is unchanged.
+                      </p>
+                    )}
                     {items.map((item) => (
                       <div
-                        key={item.id}
-                        className="d-flex align-items-center justify-content-between py-2 border-bottom"
+                        key={item.key || item.id}
+                        className="checkout-item d-flex align-items-center justify-content-between py-2 border-bottom"
                       >
                         <div className="d-flex align-items-center gap-3">
                           <div className="position-relative product-img-wrapper border rounded-2 p-1 bg-white">
@@ -673,23 +712,48 @@ export default function CheckoutFlow() {
                               className="rounded object-fit-cover"
                               style={{ width: "64px", height: "64px" }}
                             />
-                            <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark">
-                              {item.qty}
-                            </span>
                           </div>
                           <div>
                             <h6 className="mb-0 fw-semibold text-dark small">
                               {item.title}
                             </h6>
-                            <small
-                              className="text-muted d-block"
-                              style={{ fontSize: "0.75rem" }}
-                            >
-                              Gift Message: No
+                            <small className="text-muted d-block" style={{ fontSize: "0.75rem" }}>
+                              {rupee(item.price)} each
                             </small>
+                            <div className="checkout-item__controls">
+                              <div className="checkout-qty" role="group" aria-label={`Quantity for ${item.title}`}>
+                                <button
+                                  type="button"
+                                  onClick={() => setQty(item, item.qty - 1)}
+                                  disabled={busy || item.qty <= 1}
+                                  aria-label="Decrease quantity"
+                                >
+                                  <FiMinus aria-hidden="true" />
+                                </button>
+                                <span aria-live="polite">{item.qty}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setQty(item, item.qty + 1)}
+                                  disabled={busy || item.qty >= maxQtyOf(item)}
+                                  aria-label="Increase quantity"
+                                >
+                                  <FiPlus aria-hidden="true" />
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                className="checkout-item__remove"
+                                onClick={() => remove(item)}
+                                disabled={busy}
+                                aria-label={`Remove ${item.title}`}
+                              >
+                                <FiTrash2 aria-hidden="true" />
+                                <span>Remove</span>
+                              </button>
+                            </div>
                           </div>
                         </div>
-                        <strong className="text-dark small">
+                        <strong className="text-dark small align-self-start pt-1">
                           {rupee(quantityLineTotal(item.price, item.qty))}
                         </strong>
                       </div>

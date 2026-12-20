@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "./CartProvider";
 import { apiUrl } from "@/lib/api";
 import { orderToken, forgetOrderToken, resetCheckoutAttempt, isPhonePePayPage } from "@/lib/payments";
+import { isBuyNowOrder, endBuyNow, BUY_NOW_PATH } from "@/lib/buyNow";
 
 const POLL_MS = 3000;
 const POLL_FOR_MS = 2 * 60 * 1000;
@@ -51,7 +52,8 @@ export default function PaymentStatus() {
         );
         forgetOrderToken(o.order_number);
         resetCheckoutAttempt();
-        clear();
+        if (isBuyNowOrder(o.order_number)) endBuyNow();
+        else clear();
         router.replace("/order-success");
         return;
       }
@@ -94,7 +96,7 @@ export default function PaymentStatus() {
         <div className="success__icon" aria-hidden style={{ background: "#c0392b" }}>!</div>
         <h1>Payment not completed</h1>
         <p>No money was taken for order {orderNumber}. If any amount was debited, it will be refunded automatically by your bank.</p>
-        <Link href="/checkout" className="btn">Try again</Link>
+        <Link href={isBuyNowOrder(orderNumber) ? BUY_NOW_PATH : "/checkout"} className="btn">Try again</Link>
       </div>
     );
 

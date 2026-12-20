@@ -26,9 +26,10 @@ export const revalidate = 15;
 export const metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
-  const [b, best, categoryTiles, blogPosts, v] = await Promise.all([
+  const [b, best, dealRes, categoryTiles, blogPosts, v] = await Promise.all([
     getPublic("/banners"),
     getPublic("/products?bestseller=1&limit=6"), // Increased limit to 6 for the 6 cards
+    getPublic("/products?deal=1&limit=12"),
     getCategoryTiles(),
     getBlogs(15),
     getPublic("/videos"),
@@ -41,6 +42,8 @@ export default async function Home() {
 
   // Use API products if available; otherwise use demoProduct.json
   let products = best?.data?.length ? best.data : fallbackProducts;
+  // Until any product is marked as a deal, the section keeps showing best sellers
+  const deals = dealRes?.data?.length ? dealRes.data : products;
 
   const banners = b?.data || [];
   const bannersFor = (placement) =>
@@ -56,7 +59,7 @@ export default async function Home() {
       <BannerSlider banners={bannersFor("hero")} />
       <ShopByCategory items={categoryTiles || undefined} />
       <FestivalCollections banners={bannersFor("promo")} />
-      <FeaturedProducts products={products} />
+      <FeaturedProducts products={deals} />
       {/* <CollectionTiles /> */}
 
       {/* Passing products (will fall back to demoProduct.json if API is empty) */}
