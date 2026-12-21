@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useDialogFocus from '@/components/admin/useDialogFocus';
-import { FiCheck, FiChevronRight, FiMail, FiMessageCircle, FiPhone, FiPrinter, FiSearch, FiX } from 'react-icons/fi';
+import { FiCheck, FiChevronRight, FiMail, FiMessageCircle, FiPhone, FiPrinter, FiRotateCcw, FiSearch, FiX, FiXCircle } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { smallImage } from '@/lib/images';
 import { formatPrice } from '@/lib/utils';
@@ -10,6 +10,7 @@ import ConfirmModal from '@/components/admin/ConfirmModal';
 import ShipmentCard from '@/components/admin/ShipmentCard';
 import PaymentHistory from '@/components/admin/PaymentHistory';
 import OrderActivity from '@/components/admin/OrderActivity';
+import CopyText from '@/components/admin/CopyText';
 import { PRINT_DOCS, openPrintDoc } from '@/components/admin/printDoc';
 
 const STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
@@ -171,7 +172,7 @@ export default function AdminOrders() {
               : st.rows.map((o) => (
                 <tr key={o.id} className={detail?.id === o.id ? 'is-selected' : ''}>
                   <td className="table__pick">{printable(o) && <input type="checkbox" checked={picked.includes(o.id)} onChange={() => togglePick(o.id)} aria-label={`Select ${o.order_number} for printing`} />}</td>
-                  <td><strong>{o.order_number}</strong><br /><small>{fmtDate(o.created_at)} · {fmtTime(o.created_at)}</small></td>
+                  <td><CopyText value={o.order_number} label="order number" code={false} className="copytext--strong" /><br /><small>{fmtDate(o.created_at)} · {fmtTime(o.created_at)}</small></td>
                   <td>{o.customer_name}<br /><small><a href={`tel:+91${o.phone}`} >+91 {o.phone}</a></small></td>
                   <td><span className="oitems"><Thumbs items={o.items} /><small>{o.items_count} {o.items_count === 1 ? 'item' : 'items'}</small></span></td>
                   <td><strong>{formatPrice(o.total)}</strong><br /><small className={`pay pay--${isOnline(o) ? o.payment_status : 'cod'}`}>{payLabel(o)}</small>{o.coupon_code && <><br /><small>{o.coupon_code}</small></>}</td>
@@ -204,7 +205,7 @@ export default function AdminOrders() {
           <aside ref={drawerRef} className="drawer" role="dialog" aria-modal="true" aria-label={`Order ${detail.order_number}`} onClick={(e) => e.stopPropagation()}>
             <header className="drawer__head">
               <div>
-                <h2>Order {detail.order_number}</h2>
+                <h2>Order <CopyText value={detail.order_number} label="order number" code={false} /></h2>
                 <small>{fmtDate(detail.created_at)} at {fmtTime(detail.created_at)}</small>
               </div>
               <span className={`spill spill--${detail.status}`}>{detail.status}</span>
@@ -235,19 +236,30 @@ export default function AdminOrders() {
               )}
 
               <section className="dcard">
-                <h3>Customer</h3>
-                <p><strong>{detail.customer_name}</strong><br />+91 {detail.phone}{detail.email && <><br />{detail.email}</>}</p>
-                <div className="dcard__actions">
-                  <a className="btn btn--sm btn--wa" href={`https://wa.me/91${detail.phone}`} target="_blank" rel="noreferrer"><FiMessageCircle aria-hidden="true" />WhatsApp</a>
-                  <a className="btn btn--sm btn--outline" href={`tel:+91${detail.phone}`}><FiPhone aria-hidden="true" />Call</a>
-                  {detail.email && <a className="btn btn--sm btn--outline" href={`mailto:${detail.email}`}><FiMail aria-hidden="true" />Email</a>}
-                </div>
+                <h3>Items ({detail.items_count ?? detail.items.reduce((n, i) => n + i.qty, 0)})</h3>
+                <ul className="ditems">
+                  {detail.items.map((i, n) => (
+                    <li key={n}>
+                      {i.image_path ? <img src={smallImage(i.image_path, i.image_variants)} alt="" /> : <span className="othumbs__ph" />}
+                      <span className="ditems__t">{i.title}<small>{i.qty} × {formatPrice(i.unit_price ?? i.price)}{i.unit_price < i.price && <s>{formatPrice(i.price)}</s>}</small></span>
+                      <strong>{formatPrice(i.line_total ?? i.qty * i.price)}</strong>
+                    </li>
+                  ))}
+                </ul>
+                <dl className="dtotals">
+                  <div><dt>Subtotal</dt><dd>{formatPrice(detail.subtotal)}</dd></div>
+                  {detail.discount > 0 && <div className="is-off"><dt>Coupon {detail.coupon_code}</dt><dd>−{formatPrice(detail.discount)}</dd></div>}
+                  <div><dt>Shipping</dt><dd>{detail.shipping ? formatPrice(detail.shipping) : 'Free'}</dd></div>
+                  <div className="is-total"><dt>Total <small>{isOnline(detail) ? (detail.payment_status === 'paid' ? 'Paid via PhonePe' : payLabel(detail)) : 'Cash on delivery'}</small></dt><dd>{formatPrice(detail.total)}</dd></div>
+                </dl>
               </section>
 
-              <section className="dcard">
-                <h3>Ship to</h3>
-                <p>{detail.address}<br />{detail.city}, {detail.state} {detail.pincode}</p>
-              </section>
+              {detail.notes && (
+                <section className="dcard dcard--note">
+                  <h3>Note from customer</h3>
+                  <p>{detail.notes}</p>
+                </section>
+              )}
 
               <ShipmentCard order={detail} onUpdated={shipmentUpdated} toast={toast} onError={onError} />
 
@@ -261,17 +273,17 @@ export default function AdminOrders() {
                       <div><dt>Method</dt><dd>PhonePe{p.mode ? ` · ${PAY_MODE[p.mode] || p.mode}` : ''}</dd></div>
                       <div><dt>Status</dt><dd>{PAY_STATUS[detail.payment_status] || detail.payment_status}</dd></div>
                       {p.amount_paise != null && <div><dt>Amount paid</dt><dd>{formatPrice(p.amount_paise / 100)}</dd></div>}
-                      {a?.phonepe_order_id && <div><dt>PhonePe order ID</dt><dd><code>{a.phonepe_order_id}</code></dd></div>}
-                      {a?.merchant_order_id && <div><dt>Merchant order ID</dt><dd><code>{a.merchant_order_id}</code></dd></div>}
-                      {p.transaction_id && <div><dt>Transaction ID</dt><dd><code>{p.transaction_id}</code></dd></div>}
+                      {a?.phonepe_order_id && <div><dt>PhonePe order ID</dt><dd><CopyText value={a.phonepe_order_id} label="PhonePe order ID" /></dd></div>}
+                      {a?.merchant_order_id && <div><dt>Merchant order ID</dt><dd><CopyText value={a.merchant_order_id} label="merchant order ID" /></dd></div>}
+                      {p.transaction_id && <div><dt>Transaction ID</dt><dd><CopyText value={p.transaction_id} label="transaction ID" /></dd></div>}
                       {p.paid_at && <div><dt>Paid on</dt><dd>{fmtDate(p.paid_at)} at {fmtTime(p.paid_at)}</dd></div>}
                       {p.error_code && <div><dt>Note</dt><dd>{p.error_code === 'AMOUNT_MISMATCH' ? 'Amount charged does not match the order total' : p.error_code}</dd></div>}
                       {detail.refund?.state && (
                         <>
                           <div><dt>Refund</dt><dd><span className={`pay pay--refund-${detail.refund.state.toLowerCase()}`}>{REFUND_STATE[detail.refund.state] || detail.refund.state}</span></dd></div>
                           <div><dt>Refund amount</dt><dd>{formatPrice(detail.refund.amount_paise / 100)}</dd></div>
-                          {detail.refund.refund_id && <div><dt>PhonePe refund ID</dt><dd><code>{detail.refund.refund_id}</code></dd></div>}
-                          <div><dt>Merchant refund ID</dt><dd><code>{detail.refund.merchant_refund_id}</code></dd></div>
+                          {detail.refund.refund_id && <div><dt>PhonePe refund ID</dt><dd><CopyText value={detail.refund.refund_id} label="refund ID" /></dd></div>}
+                          <div><dt>Merchant refund ID</dt><dd><CopyText value={detail.refund.merchant_refund_id} label="merchant refund ID" /></dd></div>
                           {detail.refund.requested_at && <div><dt>Requested</dt><dd>{fmtDate(detail.refund.requested_at)} at {fmtTime(detail.refund.requested_at)}{detail.refund.requested_by ? ` by ${detail.refund.requested_by}` : ''}</dd></div>}
                           {detail.refund.completed_at && <div><dt>Refunded on</dt><dd>{fmtDate(detail.refund.completed_at)} at {fmtTime(detail.refund.completed_at)}</dd></div>}
                           {detail.refund.error_code && <div><dt>Refund error</dt><dd>{detail.refund.error_code}</dd></div>}
@@ -299,42 +311,33 @@ export default function AdminOrders() {
 
               <OrderActivity orderId={detail.id} refreshKey={`${detail.status}:${detail.refund?.state || ''}:${detail.shipment?.awb || ''}`} onError={onError} />
 
-              {detail.notes && (
-                <section className="dcard dcard--note">
-                  <h3>Note from customer</h3>
-                  <p>{detail.notes}</p>
-                </section>
-              )}
 
               <section className="dcard">
-                <h3>Items ({detail.items_count ?? detail.items.reduce((n, i) => n + i.qty, 0)})</h3>
-                <ul className="ditems">
-                  {detail.items.map((i, n) => (
-                    <li key={n}>
-                      {i.image_path ? <img src={smallImage(i.image_path, i.image_variants)} alt="" /> : <span className="othumbs__ph" />}
-                      <span className="ditems__t">{i.title}<small>{i.qty} × {formatPrice(i.unit_price ?? i.price)}{i.unit_price < i.price && <s>{formatPrice(i.price)}</s>}</small></span>
-                      <strong>{formatPrice(i.line_total ?? i.qty * i.price)}</strong>
-                    </li>
-                  ))}
-                </ul>
-                <dl className="dtotals">
-                  <div><dt>Subtotal</dt><dd>{formatPrice(detail.subtotal)}</dd></div>
-                  {detail.discount > 0 && <div className="is-off"><dt>Coupon {detail.coupon_code}</dt><dd>−{formatPrice(detail.discount)}</dd></div>}
-                  <div><dt>Shipping</dt><dd>{detail.shipping ? formatPrice(detail.shipping) : 'Free'}</dd></div>
-                  <div className="is-total"><dt>Total <small>{isOnline(detail) ? (detail.payment_status === 'paid' ? 'Paid via PhonePe' : payLabel(detail)) : 'Cash on delivery'}</small></dt><dd>{formatPrice(detail.total)}</dd></div>
-                </dl>
+                <h3>Customer</h3>
+                <p><strong>{detail.customer_name}</strong><br />+91 {detail.phone}{detail.email && <><br />{detail.email}</>}</p>
+                <div className="dcard__actions">
+                  <a className="btn btn--sm btn--wa" href={`https://wa.me/91${detail.phone}`} target="_blank" rel="noreferrer"><FiMessageCircle aria-hidden="true" />WhatsApp</a>
+                  <a className="btn btn--sm btn--outline" href={`tel:+91${detail.phone}`}><FiPhone aria-hidden="true" />Call</a>
+                  {detail.email && <a className="btn btn--sm btn--outline" href={`mailto:${detail.email}`}><FiMail aria-hidden="true" />Email</a>}
+                </div>
+              </section>
+
+              <section className="dcard">
+                <h3>Shipping address</h3>
+                <p>{detail.address}<br />{detail.city}, {detail.state} {detail.pincode}</p>
               </section>
             </div>
 
             {isPaidOnline(detail) && !detail.refund?.state ? (
               <footer className="drawer__foot">
-                <button className="btn btn--outline drawer__cancel" disabled={refundBusy} onClick={() => setCancelling(true)}>
+                <button className="btn btn--danger drawer__cancel" disabled={refundBusy} onClick={() => setCancelling(true)}>
+                  {detail.status === 'cancelled' ? <FiRotateCcw aria-hidden="true" /> : <FiXCircle aria-hidden="true" />}
                   {detail.status === 'cancelled' ? 'Refund' : 'Cancel & refund'} {formatPrice((detail.payment?.amount_paise ?? detail.total * 100) / 100)}
                 </button>
               </footer>
             ) : detail.status !== 'cancelled' && !isPaidOnline(detail) && (
               <footer className="drawer__foot">
-                <button className="btn btn--outline drawer__cancel" onClick={() => setCancelling(true)}>Cancel order</button>
+                <button className="btn btn--danger drawer__cancel" onClick={() => setCancelling(true)}><FiXCircle aria-hidden="true" />Cancel order</button>
               </footer>
             )}
           </aside>

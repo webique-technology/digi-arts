@@ -3567,9 +3567,27 @@ $bestat: (
     background: #fff;
   }
 
-  .admin-root &__cancel.btn--outline,
+  .admin-root &__cancel.btn--danger,
   &__cancel {
-    color: $a-accent-dark;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    background: #b42318;
+    border-color: #b42318;
+    color: #fff;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      background: #912018;
+      border-color: #912018;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #b42318;
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -5466,7 +5484,26 @@ $bestat: (
 .pay--refund-pending, .pay--refund-initiating { color: #b26a00; }
 .pay--refund-failed { color: #b42318; }
 
-.phist__last { font-size: 0.85rem; color: #4b5563; margin: 0 0 0.75rem; }
+.dcard .phist__title { margin: 0; }
+.phist__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+
+  &:focus-visible { outline: 2px solid #c8452d; outline-offset: 3px; border-radius: 4px; }
+}
+.phist__chev { font-size: 1rem; transition: transform 0.2s; }
+.phist__toggle[aria-expanded="true"] .phist__chev { transform: rotate(180deg); }
+.phist__last { font-size: 0.85rem; color: #4b5563; margin: 0.45rem 0 0; }
+.phist__body { margin-top: 0.75rem; }
 .phist__empty { font-size: 0.85rem; color: #6b7280; margin: 0; }
 .phist {
   list-style: none;
