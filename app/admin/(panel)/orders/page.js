@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useDialogFocus from '@/components/admin/useDialogFocus';
-import { FiCheck, FiChevronRight, FiMail, FiMessageCircle, FiPhone, FiSearch, FiX } from 'react-icons/fi';
+import { FiCheck, FiChevronRight, FiMail, FiMessageCircle, FiPhone, FiPrinter, FiSearch, FiX } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { smallImage } from '@/lib/images';
 import { formatPrice } from '@/lib/utils';
@@ -10,12 +10,14 @@ import ConfirmModal from '@/components/admin/ConfirmModal';
 import ShipmentCard from '@/components/admin/ShipmentCard';
 import PaymentHistory from '@/components/admin/PaymentHistory';
 import OrderActivity from '@/components/admin/OrderActivity';
+import { PRINT_DOCS, openPrintDoc } from '@/components/admin/printDoc';
 
 const STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 const FLOW = ['new', 'confirmed', 'shipped', 'delivered'];
 const TABS = [['', 'All'], ...STATUSES.map((s) => [s, s[0].toUpperCase() + s.slice(1)])];
 const NEXT_LABEL = { new: 'Confirm order', confirmed: 'Mark as shipped', shipped: 'Mark as delivered' };
 const awbOf = (o) => o.shipment?.awb;
+const printable = (o) => o.shipment?.provider === 'shiprocket' && o.shipment?.awb && o.status !== 'cancelled';
 const toDate = (d) => new Date(String(d).replace(' ', 'T'));
 const fmtDate = (d) => toDate(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 const fmtTime = (d) => toDate(d).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
@@ -57,6 +59,8 @@ export default function AdminOrders() {
   const drawerRef = useRef(null);
   useDialogFocus(drawerRef, !!detail);
   const [cancelling, setCancelling] = useState(false);
+  const [picked, setPicked] = useState([]);
+  const [printing, setPrinting] = useState('');
 
   const load = useCallback(async () => {
     setSt((s) => ({ ...s, loading: true }));
@@ -116,6 +120,18 @@ export default function AdminOrders() {
   const to = Math.min(page * 12, total);
   const stepAt = detail ? FLOW.indexOf(detail.status) : -1;
 
+  const printableRows = st.rows.filter(printable);
+  const pickedHere = picked.filter((id) => printableRows.some((r) => r.id === id));
+  const allPicked = printableRows.length > 0 && pickedHere.length === printableRows.length;
+  const togglePick = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const bulkPrint = async (doc) => {
+    setPrinting(doc);
+    try {
+      const r = await openPrintDoc('/admin/orders/shipments/print', { doc, ids: pickedHere });
+      if (r.data.skipped?.length) toast(`Skipped ${r.data.skipped.join(', ')}: no Shiprocket shipment`, 'error');
+    } catch (e) { onError(e); } finally { setPrinting(''); }
+  };
+
   return (
     <div className="panel">
       <div className="panel__head">
@@ -137,13 +153,24 @@ export default function AdminOrders() {
           <input placeholder="Search order #, name or phone" aria-label="Search orders" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>
       </div>
+      {pickedHere.length > 0 && (
+        <div className="bulkbar" role="region" aria-label="Selected orders">
+          <strong>{pickedHere.length} selected</strong>
+          <span className="bulkbar__label"><FiPrinter aria-hidden="true" /> Print</span>
+          {PRINT_DOCS.map(([doc, label]) => (
+            <button key={doc} className="btn btn--sm btn--outline" onClick={() => bulkPrint(doc)} disabled={!!printing}>{printing === doc ? 'Preparing…' : `${label}${pickedHere.length > 1 ? 's' : ''}`}</button>
+          ))}
+          <button className="btn-link" onClick={() => setPicked([])}>Clear</button>
+        </div>
+      )}
       <div className={`table-wrap${st.loading && st.rows.length ? ' is-refreshing' : ''}`} aria-busy={st.loading}>
         <table className="table">
-          <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th><span className="visually-hidden">Open</span></th></tr></thead>
+          <thead><tr><th className="table__pick">{printableRows.length > 0 && <input type="checkbox" checked={allPicked} onChange={() => setPicked(allPicked ? [] : printableRows.map((r) => r.id))} aria-label="Select all shipped orders on this page for printing" />}</th><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th><span className="visually-hidden">Open</span></th></tr></thead>
           <tbody>
-            {st.loading && !st.rows.length ? <tr><td colSpan={6}>Loading…</td></tr> : !st.rows.length ? <tr><td colSpan={6}>No orders found.</td></tr>
+            {st.loading && !st.rows.length ? <tr><td colSpan={7}>Loading…</td></tr> : !st.rows.length ? <tr><td colSpan={7}>No orders found.</td></tr>
               : st.rows.map((o) => (
                 <tr key={o.id} className={detail?.id === o.id ? 'is-selected' : ''}>
+                  <td className="table__pick">{printable(o) && <input type="checkbox" checked={picked.includes(o.id)} onChange={() => togglePick(o.id)} aria-label={`Select ${o.order_number} for printing`} />}</td>
                   <td><strong>{o.order_number}</strong><br /><small>{fmtDate(o.created_at)} · {fmtTime(o.created_at)}</small></td>
                   <td>{o.customer_name}<br /><small><a href={`tel:+91${o.phone}`} >+91 {o.phone}</a></small></td>
                   <td><span className="oitems"><Thumbs items={o.items} /><small>{o.items_count} {o.items_count === 1 ? 'item' : 'items'}</small></span></td>

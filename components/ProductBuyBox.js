@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { toCartItem } from "./CartProvider";
 import { startBuyNow, BUY_NOW_PATH } from "@/lib/buyNow";
 import AddToCartButton from "./AddToCartButton";
+import DeliveryCheck from "./DeliveryCheck";
 import useShipping from "@/lib/useShipping";
 import { rupee, shippingFor, quantityLineTotal } from "@/lib/utils";
 
@@ -91,6 +92,8 @@ export default function ProductBuyBox({
           </span>
         </div>
       )}
+
+      <DeliveryCheck />
 
       {/* Size Select */}
       {/* <div className="mb-3">

@@ -1,4 +1,5 @@
 "use client";
+import { formatDeliveryDate } from "@/lib/delivery";
 
 // Courier tracking events, newest first. renderExtra(event) adds per-event content (admin proof images).
 export default function ShipmentTimeline({ tracking, renderExtra }) {
@@ -21,6 +22,9 @@ export default function ShipmentTimeline({ tracking, renderExtra }) {
         {[tracking.from, tracking.to].filter(Boolean).join(" → ")}
         {tracking.booked_on && <> · Booked {tracking.booked_on}</>}
       </p>
+      {tracking.etd && !tracking.delivered && (
+        <p className="shiptrack__eta">Expected delivery: <strong>{formatDeliveryDate(tracking.etd)}</strong></p>
+      )}
       {events.length > 0 && (
         <ol className="shiptrack__events">
           {events.map((e, n) => (
@@ -28,6 +32,7 @@ export default function ShipmentTimeline({ tracking, renderExtra }) {
               <span className="shiptrack__desc">{e.description || e.kind}</span>
               <small>
                 {[e.date, e.time].filter(Boolean).join(" ")}
+                {e.location && <> · {e.location}</>}
                 {e.kind && e.description && <> · {e.kind}</>}
                 {e.receiver && <> · Received by {e.receiver}</>}
               </small>

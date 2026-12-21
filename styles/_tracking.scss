@@ -152,3 +152,258 @@
   border: 1px solid #f0ece6;
   border-radius: 10px;
 }
+
+// Expected delivery line (tracking timeline, account orders)
+.shiptrack__eta {
+  margin: 0.25rem 0 0.4rem;
+  font-size: 0.85rem;
+  color: #2b6a3a;
+}
+
+// Admin: Shiprocket courier picker (components/admin/ShipmentCard.js)
+.srpick {
+  display: grid;
+  gap: 0.6rem;
+
+  &__pkg {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem;
+
+    label {
+      display: grid;
+      gap: 0.2rem;
+      font-size: 0.75rem;
+      color: #6b6b6b;
+
+      input {
+        width: 5.5rem;
+        padding: 0.4rem 0.5rem;
+        border: 1px solid #e6e6e6;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 0.85rem;
+        color: #111;
+      }
+
+      &.is-invalid input {
+        border-color: #c62828;
+      }
+    }
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+
+    label {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto auto;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid #e6e6e6;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+
+      &.is-selected {
+        border-color: #f2654d;
+        background: #fff8f1;
+      }
+
+      &:has(input:disabled) {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  &__name {
+    font-weight: 600;
+  }
+
+  &__tag {
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: #e8f3ea;
+    color: #2b6a3a;
+    font-size: 0.68rem;
+    font-style: normal;
+    font-weight: 600;
+
+    &--fast {
+      background: #e7f0fb;
+      color: #1f5fa8;
+    }
+  }
+
+  &__eta,
+  &__rating {
+    color: #6b6b6b;
+    white-space: nowrap;
+  }
+
+  &__rate {
+    white-space: nowrap;
+  }
+
+  &__more {
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 575.98px) {
+    &__list label {
+      grid-template-columns: auto 1fr auto;
+
+      .srpick__eta,
+      .srpick__rating {
+        display: none;
+      }
+    }
+  }
+}
+
+// Admin: booked Shiprocket shipment details
+.srmeta {
+  font-size: 0.85rem;
+
+  p {
+    margin: 0.2rem 0;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.5rem 0;
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+  }
+}
+
+.btn--danger-outline {
+  color: #c62828 !important;
+  border-color: #f1c4c4 !important;
+}
+
+// Product page: pincode delivery check (components/DeliveryCheck.js)
+.delivery-check {
+  margin: 0.75rem 0;
+
+  &__label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  &__row {
+    display: flex;
+    border: 1px solid #e6e6e6;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 0.55rem 0.75rem;
+      border: 0;
+      outline: none;
+      font: inherit;
+    }
+
+    button {
+      padding: 0 1rem;
+      border: 0;
+      background: transparent;
+      color: #f2654d;
+      font-weight: 600;
+
+      &:disabled {
+        color: #b9b9b9;
+      }
+    }
+  }
+
+  &__result p {
+    margin: 0.4rem 0 0;
+    font-size: 0.85rem;
+    color: #2b6a3a;
+
+    &.is-error {
+      color: #c62828;
+    }
+  }
+}
+
+// Checkout: delivery estimate under the PIN code field
+.checkout-estimate {
+  display: block;
+  margin-top: 0.3rem;
+  color: #2b6a3a;
+
+  &.is-error {
+    color: #c62828;
+  }
+}
+
+// Admin: print label / invoice / manifest
+.srmeta__print {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-right: 0.2rem;
+    font-weight: 600;
+  }
+}
+
+.bulkbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #f2654d;
+  border-radius: 8px;
+  background: #fff8f1;
+  font-size: 0.85rem;
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-left: 0.5rem;
+    color: #6b6b6b;
+  }
+}
+
+.table .table__pick {
+  width: 2rem;
+  padding-right: 0;
+
+  input {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #f2654d;
+    cursor: pointer;
+  }
+}
