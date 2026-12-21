@@ -67,7 +67,7 @@ export default function ProductCard({
 
   // Bestseller badge check
   const isBestseller = Boolean(item.is_bestseller);
-
+  const isDealOfTheDay = Boolean(item.is_deal_of_the_day);
   useEffect(() => {
     try {
       const favourites = JSON.parse(localStorage.getItem("favourites") || "[]");
@@ -143,6 +143,10 @@ export default function ProductCard({
         {isBestseller && (
           <span className="pcard__badge-bestseller">Bestseller</span>
         )}
+        {/* Top-Left: Deals of the Day Badge */}
+{isDealOfTheDay && (
+  <span className="pcard__badge-deal">Deal of the Day</span>
+)}
 
         {/* Bottom-Right: Discount Badge (-25%) */}
         {isSale && discountPercent > 0 && (
