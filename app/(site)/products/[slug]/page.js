@@ -188,11 +188,11 @@ export default async function ProductPage({ params }) {
               </h1>
               
               {/* Rating + Social Proof */}
-              <div className="d-flex align-items-center gap-2 mb-3 small">
+              {/* <div className="d-flex align-items-center gap-2 mb-3 small">
                 <span className="text-warning">★★★★☆</span>
                 <span className="fw-semibold text-dark">4.8</span>
                 <span className="text-muted">| 142 ratings</span>
-              </div>
+              </div> */}
 
               <hr className="my-2 text-muted opacity-25" />
 

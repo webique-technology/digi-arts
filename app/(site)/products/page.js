@@ -97,7 +97,14 @@ export default async function ProductsPage({ searchParams = {} }) {
   const slug = str(searchParams.category);
   const { category: current, parent } = findCategory(tree, slug);
   const top = parent || current;
-  const bannerImage = BANNER_IMAGES[top?.slug || slug] || "/images/inner-banner/1_result.webp";
+   const params = await searchParams;
+
+  const isBestSeller = params?.bestseller === "1";
+
+  const bannerImage = isBestSeller
+    ? "/images/inner-banner/best-sellar.png"
+    : BANNER_IMAGES[top?.slug || slug] ||
+      "/images/inner-banner/all-product.png";
 
   const heading = current?.name || (slug ? titleCase(slug) : searchParams.bestseller === "1" ? "Best Sellers" : "All Products");
   const crumbs = [

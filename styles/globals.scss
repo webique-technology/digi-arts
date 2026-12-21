@@ -15,3 +15,48 @@
 @use 'bulk-order';
 @use 'legal-pages';
 @use 'tracking';
+
+
+
+
+.sticky-whatsapp {
+  position: fixed;
+  right: 25px;
+  bottom: 25px;
+  z-index: 9999;
+
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #25d366;
+  color: #fff;
+  border-radius: 50%;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.18);
+  text-decoration: none;
+  transition: all 0.3s ease;
+
+  svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  &:hover {
+    background: #1ebe5d;
+    color: #fff;
+    transform: translateY(-4px);
+    box-shadow: 0 7px 20px rgba(37, 211, 102, 0.35);
+  }
+}
+
+@media (max-width: 576px) {
+  .sticky-whatsapp {
+    right: 16px;
+    bottom: 18px;
+    width: 52px;
+    height: 52px;
+  }
+}
+

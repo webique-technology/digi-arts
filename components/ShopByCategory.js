@@ -68,9 +68,17 @@ export default function ShopByCategory({ items = CATEGORIES }) {
       <div className="container position-relative">
         <div className="shop-category__header title-row-margin d-flex justify-content-between align-items-center">
           <h2 className="shop-category__title mb-0">
-            Shop by <span>Category</span>
+            Shop by <span>Category</span>    
+
           </h2>
 
+          
+          
+          <div className="best-sellers__actions ms-auto me-2">
+            <Link href="/products" className="best-sellers__view-all">
+              View All
+            </Link>
+          </div>
           {/* Navigation Controls */}
           <div className="shop-category__navigation d-flex gap-2">
             <button

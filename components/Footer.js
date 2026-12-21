@@ -8,9 +8,10 @@ import { FiArrowRight, FiRefreshCw, FiAward } from "react-icons/fi";
 import { SiVisa, SiMastercard, SiPhonepe } from "react-icons/si";
 import { apiUrl } from "@/lib/api";
 import { SITE_INFO } from "@/data/site";
+import StickyWhatsApp from "@/components/StickyWhatsApp";
 
 const EMAIL = "digiartsstore@gmail.com";
-const PHONE = { href: "tel:+91982831883", label: "+91 9828 31883" };
+const PHONE = { href: "tel:+919822831883", label: "+91 98228 31883" };
 
 const SOCIALS = [
   { label: "Instagram", href: SITE_INFO.instagram || "https://www.instagram.com/digi_arts11", Icon: FaInstagram },
@@ -184,6 +185,7 @@ export default function Footer() {
           </span>
         </div>
       </div>
+      <StickyWhatsApp />
     </footer>
   );
 }

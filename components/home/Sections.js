@@ -97,7 +97,7 @@ export function BestSellers({ products = [], banners = [] }) {
           </div>
 
           <div className="best-sellers__actions">
-            <Link href="/shop?bestseller=1" className="best-sellers__view-all">
+            <Link href="/products?bestseller=1" className="best-sellers__view-all">
               View All <span>↗</span>
             </Link>
           </div>

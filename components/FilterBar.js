@@ -81,7 +81,7 @@ export default function FilterBar({ categories = [], total }) {
 
   return (
     <div className="filter-container sticky-top">
-      <div className="filter-container__top">
+      <div className="filter-container__top d-none d-lg-block">
         {total != null && (
           <span className="filter-container__count">{total} products</span>
         )}
@@ -97,12 +97,12 @@ export default function FilterBar({ categories = [], total }) {
         )}
       </div>
 
-      <hr className="filter-container__divider" />
+      <hr className="filter-container__divider d-none d-lg-block" />
 
-      <h2 className="filter-container__title">Filter and sort</h2>
-      <div className="filter-container__body">
+      <h2 className="filter-container__title d-none d-lg-block">Filter and sort</h2>
+      <div className="filter-container__body ">
         {/* Search */}
-        <div className="fgroup">
+        <div className="fgroup d-none d-lg-block">
           <label className="fgroup__label" htmlFor="f-search">
             Search
           </label>
@@ -119,7 +119,7 @@ export default function FilterBar({ categories = [], total }) {
         </div>
 
         {/* Price */}
-        <div className="fgroup fgroup--bordered">
+        <div className="fgroup fgroup--bordered d-none d-lg-block">
           <div className="fgroup__header">
             <h3 className="fgroup__label">Price (Rs.)</h3>
             <span className="fprice-slider__range">
@@ -173,7 +173,7 @@ export default function FilterBar({ categories = [], total }) {
         </div>
 
         {/* Categories */}
-        <div className="fgroup">
+        <div className="fgroup d-none d-lg-block">
           <h3 className="fgroup__label">Category</h3>
           <div className="fcats">
             <button
