@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Container, Row, Col, Form } from "react-bootstrap";
 import { useCart } from "./CartProvider";
 import { apiFetch, apiUrl, imageUrl } from "@/lib/api";
+import { formatDeliveryDate, savePincode, useDeliveryEstimate } from "@/lib/delivery";
 import { rupee, shippingFor, onlyDigits, quantityLineTotal } from "@/lib/utils";
 import useShipping from "@/lib/useShipping";
 import { FaQuestionCircle, FaLock, FaCheckCircle } from "react-icons/fa";
@@ -526,6 +527,7 @@ export default function CheckoutFlow() {
                         <Form.Control.Feedback type="invalid">
                           {errors.pincode}
                         </Form.Control.Feedback>
+                        <PincodeEstimate pincode={f.pincode} cod={f.paymentMethod === "cod"} />
                       </Col>
                     </Row>
 
@@ -865,5 +867,22 @@ export default function CheckoutFlow() {
         </Row>
       </Container>
     </div>
+  );
+}
+
+// Delivery date for the entered PIN code (cached for the session in lib/delivery)
+function PincodeEstimate({ pincode, cod }) {
+  const { loading, data } = useDeliveryEstimate(pincode);
+  useEffect(() => {
+    if (data?.serviceable) savePincode(data.pincode);
+  }, [data]);
+  if (loading) return <small className="checkout-estimate">Checking delivery…</small>;
+  if (!data) return null;
+  if (!data.serviceable) return <small className="checkout-estimate is-error">We don&apos;t deliver to this PIN code yet.</small>;
+  return (
+    <small className={`checkout-estimate${cod && !data.cod_available ? " is-error" : ""}`}>
+      {data.delivery_by ? <>Delivery by {formatDeliveryDate(data.delivery_by)}</> : "Delivers here"}
+      {cod && !data.cod_available && " · Cash on delivery isn't available here"}
+    </small>
   );
 }

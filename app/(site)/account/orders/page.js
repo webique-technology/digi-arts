@@ -10,16 +10,20 @@ import {
 import { imageUrl } from "@/lib/api";
 import { useMyOrders, useOrderTracking } from "@/lib/orders";
 import ShipmentTimeline from "@/components/ShipmentTimeline";
+import { formatDeliveryDate } from "@/lib/delivery";
 
 function OrderTracking({ order }) {
   const { loading, data, error } = useOrderTracking(order.number, true);
   const tracking = data?.shipment?.tracking;
+  const etd = data?.shipment?.etd || order.etd;
+  const delivered = data?.status === "delivered" || tracking?.delivered;
 
   return (
     <div className="account-order-card__tracking">
       <p className="account-order-card__address-label">
         {order.courier || "Courier"} · AWB {order.awb}
       </p>
+      {etd && !delivered && !(tracking?.found && tracking?.etd) && <p className="shiptrack__eta">Expected delivery: <strong>{formatDeliveryDate(etd)}</strong></p>}
       {loading && <p className="shiptrack__empty">Checking with the courier…</p>}
       {!loading && error && <p className="shiptrack__empty">{error}</p>}
       {!loading && tracking && <ShipmentTimeline tracking={tracking} />}
