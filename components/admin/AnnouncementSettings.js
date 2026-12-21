@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FiVolume2 } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { useAdmin } from '@/components/admin/AdminProvider';
 
@@ -19,7 +18,7 @@ export default function AnnouncementSettings() {
       .catch(onError);
   }, [onError]);
 
-  if (!f) return <section className="panel"><p>Loading…</p></section>;
+  if (!f) return <section id="announcement" className="panel setcard"><p className="setcard__body">Loading…</p></section>;
 
   const set = (k) => (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -46,26 +45,28 @@ export default function AnnouncementSettings() {
   const Err = ({ k }) => (errors[k] ? <div className="field__error" id={`ann-${k}-error`} role="alert">{errors[k]}</div> : null);
 
   return (
-    <section className="panel">
-      <div className="settings__head annset__head">
-        <span className="settings__icon" aria-hidden="true"><FiVolume2 /></span>
+    <section id="announcement" className="panel setcard" aria-labelledby="announcement-title">
+      <div className="setcard__head">
         <div>
-          <h2>Announcement bar</h2>
-          <p>The strip at the top of every shop page. Saved changes show within a minute.</p>
+          <h2 id="announcement-title">Announcement bar</h2>
+          <p>The strip at the very top of every store page. Saved changes show within a minute.</p>
         </div>
-        <label className="annset__switch">
-          <input type="checkbox" role="switch" checked={f.enabled} onChange={set('enabled')} />
-          <span aria-hidden="true" />
-          Show bar
+        <label className="setcard__switch">
+          <span className={f.enabled ? 'is-on' : ''}>{f.enabled ? 'Showing' : 'Hidden'}</span>
+          <input type="checkbox" role="switch" checked={f.enabled} onChange={set('enabled')} aria-label="Show announcement bar" />
+          <i aria-hidden="true" />
         </label>
       </div>
 
-      <form onSubmit={submit} noValidate className="settings__form">
+      <form onSubmit={submit} noValidate className="settings__form setcard__body">
         <div className={`field ${errors.message ? 'fielderr' : ''}`}>
-          <label htmlFor="ann-message">Message</label>
-          <input id="ann-message" value={f.message} onChange={set('message')} maxLength={MAX} aria-invalid={!!errors.message} aria-describedby={errors.message ? 'ann-message-error' : 'ann-message-hint'} />
+          <label htmlFor="ann-message">Message <span className="setcard__req" aria-hidden="true">*</span></label>
+          <div className="setcard__count">
+            <input id="ann-message" value={f.message} onChange={set('message')} maxLength={MAX} aria-invalid={!!errors.message} aria-describedby={errors.message ? 'ann-message-error' : 'ann-message-hint'} />
+            <span aria-hidden="true">{f.message.length} / {MAX}</span>
+          </div>
           <Err k="message" />
-          <span className="field__hint annset__count" id="ann-message-hint"><span>Keep it short so it fits on one line on phones.</span><span>{f.message.length} / {MAX}</span></span>
+          <span className="field__hint" id="ann-message-hint">Keep it short so it fits on one line on phones. {f.message.length} of {MAX} characters used.</span>
         </div>
 
         <div className="annset__row">
@@ -93,9 +94,9 @@ export default function AnnouncementSettings() {
           </div>
         </div>
 
-        <div className="settings__actions">
+        <div className="settings__actions setcard__actions">
+          <button type="button" className="btn btn--outline" disabled={busy || !dirty} onClick={() => { setF(saved); setErrors({}); }}>Discard</button>
           <button className="btn" disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save'}</button>
-          {dirty && !busy && <button type="button" className="btn btn--outline" onClick={() => { setF(saved); setErrors({}); }}>Discard</button>}
         </div>
       </form>
     </section>
