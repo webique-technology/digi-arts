@@ -1,6 +1,6 @@
 'use client';
-import { useState } from 'react';
-import { FiCheck, FiCircle, FiEye, FiEyeOff, FiLock } from 'react-icons/fi';
+import { useEffect, useRef, useState } from 'react';
+import { FiCheck, FiCircle, FiEye, FiEyeOff } from 'react-icons/fi';
 import { adminFetch, setCsrf } from '@/lib/api';
 import { useAdmin } from '@/components/admin/AdminProvider';
 import AnnouncementSettings from '@/components/admin/AnnouncementSettings';
@@ -10,6 +10,45 @@ const MIN = 10;
 const MAX = 128;
 const EMPTY = { current_password: '', new_password: '', confirm: '' };
 const LEVELS = ['Too short', 'Weak', 'Fair', 'Good', 'Strong'];
+const SECTIONS = [
+  ['account', 'Account'],
+  ['announcement', 'Announcement bar'],
+  ['delivery', 'Delivery charges'],
+  ['password', 'Password'],
+];
+
+function useActiveSection() {
+  const [active, setActive] = useState(SECTIONS[0][0]);
+  const locked = useRef(false);
+  useEffect(() => {
+    const els = SECTIONS.map(([id]) => document.getElementById(id)).filter(Boolean);
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (locked.current) return;
+        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (hit) setActive(hit.target.id);
+      },
+      { rootMargin: '-90px 0px -55% 0px' }
+    );
+    // The last card can't scroll to the top, so reaching the bottom selects it
+    const onScroll = () => {
+      if (locked.current) return;
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) setActive(SECTIONS[SECTIONS.length - 1][0]);
+    };
+    // A menu click owns the highlight until its smooth scroll finishes
+    const unlock = () => { locked.current = false; };
+    els.forEach((el) => io.observe(el));
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scrollend', unlock);
+    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll); window.removeEventListener('scrollend', unlock); };
+  }, []);
+  const choose = (id) => {
+    locked.current = true;
+    setTimeout(() => { locked.current = false; }, 2000);
+    setActive(id);
+  };
+  return [active, choose];
+}
 
 function strength(pw) {
   if (pw.length < MIN) return 0;
@@ -101,67 +140,81 @@ export default function Settings() {
     }
   }
 
-  const initials = (admin.name || 'A').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+  const [active, setActive] = useActiveSection();
 
   return (
-    <div className="settings">
-      <section className="panel">
-        <h1>Settings</h1>
-        <div className="settings__account">
-          <span className="settings__avatar" aria-hidden="true">{initials}</span>
-          <div>
-            <strong>{admin.name}</strong>
-            {admin.phone && <span>+91 {admin.phone}</span>}
+    <div className="setpage">
+      <h1 className="visually-hidden">Settings</h1>
+      <nav className="setpage__nav" aria-label="Settings sections">
+        {SECTIONS.map(([id, label]) => (
+          <a key={id} href={`#${id}`} className={active === id ? 'is-on' : ''} aria-current={active === id ? 'true' : undefined} onClick={() => setActive(id)}>
+            {label}
+          </a>
+        ))}
+      </nav>
+
+      <div className="setpage__cards">
+        <section id="account" className="panel setcard" aria-labelledby="account-title">
+          <div className="setcard__head">
+            <div><h2 id="account-title">Account</h2></div>
           </div>
-        </div>
-      </section>
+          <dl className="setcard__body setcard__facts">
+            <div><dt>Name</dt><dd>{admin.name || '—'}</dd></div>
+            <div><dt>Email</dt><dd className={admin.email ? '' : 'is-empty'}>{admin.email || 'Not added'}</dd></div>
+            <div><dt>Mobile</dt><dd className={admin.phone ? '' : 'is-empty'}>{admin.phone ? `+91 ${admin.phone}` : 'Not added'}</dd></div>
+          </dl>
+        </section>
 
-      <AnnouncementSettings />
+        <AnnouncementSettings />
 
-      <ShippingSettings />
+        <ShippingSettings />
 
-      <section className="panel">
-        <div className="settings__head">
-          <span className="settings__icon" aria-hidden="true"><FiLock /></span>
-          <div>
-            <h2>Change password</h2>
-            <p>You’ll stay signed in here. Every other device will be signed out.</p>
+        <section id="password" className="panel setcard" aria-labelledby="password-title">
+          <div className="setcard__head">
+            <div>
+              <h2 id="password-title">Change password</h2>
+              <p>You’ll stay signed in here. Every other device will be signed out.</p>
+            </div>
           </div>
-        </div>
 
-        {done && <div className="settings__ok" role="status"><FiCheck aria-hidden="true" /> Password updated. Other devices have been signed out.</div>}
+          <div className="setcard__body">
+            {done && <div className="settings__ok" role="status"><FiCheck aria-hidden="true" /> Password updated. Other devices have been signed out.</div>}
 
-        <form key={formKey} onSubmit={submit} noValidate className="settings__form">
-          <PasswordField id="current_password" label="Current password" value={f.current_password} onChange={set('current_password')} error={errors.current_password} autoComplete="current-password" />
+            <form key={formKey} onSubmit={submit} noValidate className="settings__form">
+              <PasswordField id="current_password" label="Current password" value={f.current_password} onChange={set('current_password')} error={errors.current_password} autoComplete="current-password" />
 
-          <PasswordField id="new_password" label="New password" value={f.new_password} onChange={set('new_password')} error={errors.new_password} autoComplete="new-password">
-            {f.new_password && (
-              <div className={`pwmeter pwmeter--${level}`} aria-live="polite">
-                <div className="pwmeter__bars" aria-hidden="true">{[1, 2, 3, 4].map((i) => <span key={i} className={i <= level ? 'is-on' : ''} />)}</div>
-                <span className="pwmeter__label">{LEVELS[level]}</span>
+              <div className="annset__row setcard__pwrow">
+                <PasswordField id="new_password" label="New password" value={f.new_password} onChange={set('new_password')} error={errors.new_password} autoComplete="new-password">
+                  {f.new_password && (
+                    <div className={`pwmeter pwmeter--${level}`} aria-live="polite">
+                      <div className="pwmeter__bars" aria-hidden="true">{[1, 2, 3, 4].map((i) => <span key={i} className={i <= level ? 'is-on' : ''} />)}</div>
+                      <span className="pwmeter__label">{LEVELS[level]}</span>
+                    </div>
+                  )}
+                  <ul className="pwrules">
+                    <Rule ok={longEnough}>At least {MIN} characters</Rule>
+                    <Rule ok={different}>Different from your current password</Rule>
+                    <Rule ok={/\d/.test(f.new_password) && /[A-Za-z]/.test(f.new_password)}>Mix of letters and numbers (recommended)</Rule>
+                  </ul>
+                </PasswordField>
+
+                <PasswordField id="confirm" label="Confirm new password" value={f.confirm} onChange={set('confirm')} error={errors.confirm} autoComplete="new-password">
+                  {!errors.confirm && f.confirm && (
+                    <span className={`pwmatch ${matches ? 'is-ok' : ''}`}>{matches ? 'Passwords match' : 'Passwords don’t match yet'}</span>
+                  )}
+                </PasswordField>
               </div>
-            )}
-            <ul className="pwrules">
-              <Rule ok={longEnough}>At least {MIN} characters</Rule>
-              <Rule ok={different}>Different from your current password</Rule>
-              <Rule ok={/\d/.test(f.new_password) && /[A-Za-z]/.test(f.new_password)}>Mix of letters and numbers (recommended)</Rule>
-            </ul>
-          </PasswordField>
 
-          <PasswordField id="confirm" label="Confirm new password" value={f.confirm} onChange={set('confirm')} error={errors.confirm} autoComplete="new-password">
-            {!errors.confirm && f.confirm && (
-              <span className={`pwmatch ${matches ? 'is-ok' : ''}`}>{matches ? 'Passwords match' : 'Passwords don’t match yet'}</span>
-            )}
-          </PasswordField>
-
-          <div className="settings__actions">
-            <button className="btn" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
-            {(f.current_password || f.new_password || f.confirm) && !busy && (
-              <button type="button" className="btn btn--outline" onClick={() => { setF(EMPTY); setErrors({}); setFormKey((k) => k + 1); }}>Clear</button>
-            )}
+              <div className="settings__actions setcard__actions--start">
+                <button className="btn btn--ink" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
+                {(f.current_password || f.new_password || f.confirm) && !busy && (
+                  <button type="button" className="btn btn--outline" onClick={() => { setF(EMPTY); setErrors({}); setFormKey((k) => k + 1); }}>Clear</button>
+                )}
+              </div>
+            </form>
           </div>
-        </form>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

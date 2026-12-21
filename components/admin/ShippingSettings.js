@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FiTruck } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { useAdmin } from '@/components/admin/AdminProvider';
 
@@ -25,7 +24,7 @@ export default function ShippingSettings() {
       .catch(onError);
   }, [onError]);
 
-  if (!f) return <section className="panel"><p>Loading…</p></section>;
+  if (!f) return <section id="delivery" className="panel setcard"><p className="setcard__body">Loading…</p></section>;
 
   const set = (k) => (e) => {
     setF((s) => ({ ...s, [k]: e.target.value }));
@@ -56,16 +55,15 @@ export default function ShippingSettings() {
         : `Orders under ${rupee(f.free_above)} pay ${rupee(f.flat_rate)}; ${rupee(f.free_above)} and above ship free.`;
 
   return (
-    <section className="panel">
-      <div className="settings__head">
-        <span className="settings__icon" aria-hidden="true"><FiTruck /></span>
+    <section id="delivery" className="panel setcard" aria-labelledby="delivery-title">
+      <div className="setcard__head">
         <div>
-          <h2>Delivery charges</h2>
+          <h2 id="delivery-title">Delivery charges</h2>
           <p>Used in the cart, at checkout and when an order is placed. Saved changes show within a minute.</p>
         </div>
       </div>
 
-      <form onSubmit={submit} noValidate className="settings__form">
+      <form onSubmit={submit} noValidate className="settings__form setcard__body">
         <fieldset className="shipset__modes" aria-describedby={errors.mode ? 'ship-mode-error' : undefined}>
           <legend>How should delivery be charged?</legend>
           {MODES.map((m) => (
@@ -99,9 +97,9 @@ export default function ShippingSettings() {
 
         <p className="shipset__summary" aria-live="polite">{summary}</p>
 
-        <div className="settings__actions">
+        <div className="settings__actions setcard__actions">
+          <button type="button" className="btn btn--outline" disabled={busy || !dirty} onClick={() => { setF(saved); setErrors({}); }}>Discard</button>
           <button className="btn" disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save'}</button>
-          {dirty && !busy && <button type="button" className="btn btn--outline" onClick={() => { setF(saved); setErrors({}); }}>Discard</button>}
         </div>
       </form>
     </section>
