@@ -61,7 +61,7 @@ export default function CartDrawer() {
                     {i.image ? <img src={imageUrl(i.image)} alt="" /> : <div className="visual-ph" />}
                     <div className="cart__body">
                       <div className="cart__row">
-                        <Link href={`/products/${i.slug}`} onClick={close}>{i.title}</Link>
+                        {i.slug ? <Link href={`/products/${i.slug}`} onClick={close}>{i.title}</Link> : i.title}
                         <strong className="cart__line-total">{rupee(quantityLineTotal(i.price, i.qty))}</strong>
                       </div>
                       {i.preview && <small className="cart__save">Demo preview item</small>}

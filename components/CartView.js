@@ -49,7 +49,7 @@ export default function CartView() {
                 <div className="visual-ph" />
               )}
               <div>
-                <Link href={`/products/${i.slug}`}>{i.title}</Link>
+                {i.slug ? <Link href={`/products/${i.slug}`}>{i.title}</Link> : i.title}
                 {i.preview && (
                   <small className="cart__save">Demo preview item</small>
                 )}

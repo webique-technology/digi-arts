@@ -8,33 +8,12 @@ import {
   RiEyeLine,
 } from "react-icons/ri";
 import { imageUrl } from "@/lib/api";
-import { useMyOrders, useOrderTracking } from "@/lib/orders";
-import ShipmentTimeline from "@/components/ShipmentTimeline";
-import { formatDeliveryDate } from "@/lib/delivery";
-
-function OrderTracking({ order }) {
-  const { loading, data, error } = useOrderTracking(order.number, true);
-  const tracking = data?.shipment?.tracking;
-  const etd = data?.shipment?.etd || order.etd;
-  const delivered = data?.status === "delivered" || tracking?.delivered;
-
-  return (
-    <div className="account-order-card__tracking">
-      <p className="account-order-card__address-label">
-        {order.courier || "Courier"} · AWB {order.awb}
-      </p>
-      {etd && !delivered && !(tracking?.found && tracking?.etd) && <p className="shiptrack__eta">Expected delivery: <strong>{formatDeliveryDate(etd)}</strong></p>}
-      {loading && <p className="shiptrack__empty">Checking with the courier…</p>}
-      {!loading && error && <p className="shiptrack__empty">{error}</p>}
-      {!loading && tracking && <ShipmentTimeline tracking={tracking} />}
-    </div>
-  );
-}
+import { useMyOrders } from "@/lib/orders";
+import BuyAgainButton from "@/components/BuyAgainButton";
 
 export default function OrdersPage() {
   const { orders, loading, error } = useMyOrders();
   const [expandedOrderId, setExpandedOrderId] = useState(null);
-  const [trackingOrderId, setTrackingOrderId] = useState(null);
 
   useEffect(() => {
     if (orders.length) setExpandedOrderId(orders[0].id);
@@ -124,30 +103,14 @@ export default function OrdersPage() {
                     </p>
                   </div>
 
-                  {order.awb && trackingOrderId === order.id && (
-                    <OrderTracking order={order} />
-                  )}
-
                   <div className="account-order-card__actions">
-                    <button
-                      type="button"
-                      className="account-btn account-btn--outline"
-                      disabled={!order.awb}
-                      title={order.awb ? undefined : "Tracking appears once your order ships"}
-                      aria-expanded={order.awb ? trackingOrderId === order.id : undefined}
-                      onClick={() =>
-                        setTrackingOrderId((prev) => (prev === order.id ? null : order.id))
-                      }
-                    >
-                      <RiEyeLine />{" "}
-                      {trackingOrderId === order.id && order.awb ? "Hide Tracking" : "Track Order"}
-                    </button>
-                    <button
-                      type="button"
+                    <Link
+                      href={`/account/orders/${encodeURIComponent(order.number)}`}
                       className="account-btn account-btn--outline"
                     >
-                      Buy Again
-                    </button>
+                      <RiEyeLine aria-hidden="true" /> {order.awb ? "Track & view details" : "View details"}
+                    </Link>
+                    <BuyAgainButton items={order.items} />
                   </div>
                 </div>
               )}
