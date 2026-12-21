@@ -13,11 +13,11 @@ const body = Inter({
 export const metadata = {
   metadataBase: new URL(SITE || "http://localhost:3000"),
   title: {
-    default: "Digi Art’s Store | Handcrafted gifting, décor & stationery",
+    default: "Digi Art’s Store",
     template: "%s | Digi Art’s Store",
   },
   description:
-    "Handcrafted gift bags, boxes, décor and stationery, made with love in Jaipur.",
+    "DIGI ARTS STORE is a Nashik, Maharashtra-based brand bringing together creative, traditional, and modern decoration products for celebrations across India.",
   openGraph: { siteName: "Digi Art’s Store", type: "website" },
   twitter: { card: "summary_large_image" },
 };

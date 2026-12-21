@@ -67,7 +67,8 @@ export default function ProductCard({
 
   // Bestseller badge check
   const isBestseller = Boolean(item.is_bestseller);
-  const isDealOfTheDay = Boolean(item.is_deal_of_the_day);
+  // Deal of the Day badge check
+const isDealOfTheDay = Boolean(Number(item.is_deal));
   useEffect(() => {
     try {
       const favourites = JSON.parse(localStorage.getItem("favourites") || "[]");
