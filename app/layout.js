@@ -11,7 +11,7 @@ const body = Inter({
 });
 
 export const metadata = {
-  metadataBase: new URL(SITE || "http://localhost:3000"),
+  metadataBase: new URL(SITE || "https://digiarts.co.in"),
   title: {
     default: "Digi Art’s Store",
     template: "%s | Digi Art’s Store",

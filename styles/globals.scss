@@ -51,12 +51,9 @@
   }
 }
 
-@media (max-width: 576px) {
+@media (max-width: 992px) {
   .sticky-whatsapp {
-    right: 16px;
-    bottom: 18px;
-    width: 52px;
-    height: 52px;
+    display: none;
   }
 }
 

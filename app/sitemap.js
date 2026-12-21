@@ -1,6 +1,6 @@
 import { getPublic } from "@/lib/api";
 import { categoryHref, getCategoryTree } from "@/lib/catalog";
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://digiarts.co.in";
 
 export default async function sitemap() {
   const [res, blogRes, tree] = await Promise.all([
