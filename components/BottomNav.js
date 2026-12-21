@@ -20,7 +20,10 @@ export default function BottomNav() {
   const { count = 0, setOpen, open } = useCart();
   const pathname = usePathname();
 
+const phoneNumber = "919822831883";
+  const message = "Hello, I would like to know more about your products.";
 
+  const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
   // Product pages show their own buy bar here instead
   if (/^\/products\/[^/]+/.test(pathname || "")) return null;
 
@@ -101,9 +104,10 @@ export default function BottomNav() {
           {/* 4. Whatsapp Button */}
           <Col xs={3}>
             <a
-              href={SITE_INFO.whatsapp || "/contact"}
-              target={SITE_INFO.whatsapp ? "_blank" : undefined}
-              rel={SITE_INFO.whatsapp ? "noopener noreferrer" : undefined}
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat with us on WhatsApp"
               className="bottom-nav__item"
             >
               <div className="bottom-nav__icon-wrapper">
