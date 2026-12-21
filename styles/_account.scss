@@ -26,9 +26,33 @@
         color: #c0b8b0;
     }
 
+    &__link,
+    &__divider {
+        flex: none;
+    }
+
     &__current {
         color: #242024;
         font-weight: 600;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.account-sidebar-col {
+    @media (min-width: 768px) {
+        .account-sidebar {
+            position: sticky;
+            top: 100px;
+        }
+    }
+
+    &--hide-sm {
+        @media (max-width: 767px) {
+            display: none;
+        }
     }
 }
 

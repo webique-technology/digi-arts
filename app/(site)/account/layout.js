@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Container, Row, Col } from "react-bootstrap";
 
 import AccountSidebar from "@/components/accoount/AccountSidebar";
@@ -11,6 +11,9 @@ import { useAuth } from "@/components/AuthProvider";// 1. Use the global AuthCon
 
 export default function AccountLayout({ children }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const orderMatch = pathname.match(/^\/account\/orders\/([^/]+)/);
+  const orderNumber = orderMatch ? decodeURIComponent(orderMatch[1]) : "";
   // 2. Get user and the global logout function from AuthProvider
   const { user, isLoggedIn, logout } = useAuth();
 
@@ -25,17 +28,33 @@ export default function AccountLayout({ children }) {
     <section className="account-section">
       <Container>
         {/* Breadcrumb */}
-        <div className="account-breadcrumb">
+        <nav className="account-breadcrumb" aria-label="Breadcrumb">
           <Link href="/" className="account-breadcrumb__link">
             Home
           </Link>
-          <span className="account-breadcrumb__divider">/</span>
-          <span className="account-breadcrumb__current">My Account</span>
-        </div>
+          <span className="account-breadcrumb__divider" aria-hidden="true">/</span>
+          {orderNumber ? (
+            <>
+              <Link href="/account" className="account-breadcrumb__link">
+                My Account
+              </Link>
+              <span className="account-breadcrumb__divider" aria-hidden="true">/</span>
+              <Link href="/account/orders" className="account-breadcrumb__link">
+                Orders
+              </Link>
+              <span className="account-breadcrumb__divider" aria-hidden="true">/</span>
+              <span className="account-breadcrumb__current" aria-current="page" title={orderNumber}>
+                {orderNumber}
+              </span>
+            </>
+          ) : (
+            <span className="account-breadcrumb__current" aria-current="page">My Account</span>
+          )}
+        </nav>
 
         <Row className="g-4 account-layout">
           {/* Persistent Left Sidebar with global logout */}
-          <Col lg={3} md={4} className="account-sidebar-col">
+          <Col lg={3} md={4} className={`account-sidebar-col${orderNumber ? " account-sidebar-col--hide-sm" : ""}`}>
             <AccountSidebar user={user} onLogoutClick={logout} />
           </Col>
 
