@@ -558,6 +558,7 @@ $a-ctl: 10px;
 
 // Edge shadows appear only while there is more table to scroll to
 .table-wrap {
+  position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
