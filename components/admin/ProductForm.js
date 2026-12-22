@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FiArrowLeft, FiStar, FiZap } from "react-icons/fi";
-import { adminFetch } from "@/lib/api";
+import { adminFetch, imageUrl } from "@/lib/api";
 import { smallImage } from "@/lib/images";
+import { mediaKind, youtubeThumb } from "@/lib/media";
 import { descriptionHtml, stripHtml } from "@/lib/utils";
 import RichTextEditor from "./RichTextEditor";
 import { useAdmin } from "./AdminProvider";
@@ -49,11 +50,16 @@ export default function ProductForm({ product }) {
     const rows = toSpecRows(product?.specifications);
     return rows.length ? rows : [{ label: "", value: "" }];
   });
-  const existing = (product?.images || []).map((im) => ({
-    key: `e${im.id}`,
-    existingId: im.id,
-    url: smallImage(im.image_path, im.variants),
-  }));
+  const existing = (product?.images || []).map((im) => {
+    const kind = mediaKind(im.image_path, im.type);
+    return {
+      key: `e${im.id}`,
+      existingId: im.id,
+      kind,
+      linked: /^https?:/i.test(im.image_path) ? im.image_path : "",
+      url: kind === "youtube" ? youtubeThumb(im.image_path) : kind === "video" ? imageUrl(im.image_path) : smallImage(im.image_path, im.variants),
+    };
+  });
   const [items, setItems] = useState(existing);
   const [primary, setPrimary] = useState(() => {
     const p = (product?.images || []).find((i) => Number(i.is_primary) === 1);
@@ -122,20 +128,25 @@ export default function ProductForm({ product }) {
     let n = 0;
     const order = [];
     const tok = {};
+    const links = [];
     items.forEach((it) => {
       if (it.file) {
         fd.append("images[]", it.file);
         tok[it.key] = `n${n++}`;
+      } else if (it.link) {
+        tok[it.key] = `l${links.length}`;
+        links.push({ url: it.link, type: it.kind === "image" ? "image" : "video" });
       } else {
         tok[it.key] = `e${it.existingId}`;
       }
       order.push(tok[it.key]);
     });
     fd.append("image_order", JSON.stringify(order));
+    fd.append("media_links", JSON.stringify(links));
     fd.append("primary_image", tok[primary] || order[0] || "");
     if (product) {
       const keep = new Set(
-        items.filter((i) => !i.file).map((i) => i.existingId),
+        items.filter((i) => i.existingId).map((i) => i.existingId),
       );
       fd.append(
         "delete_images",
@@ -213,7 +224,7 @@ export default function ProductForm({ product }) {
           </section>
 
           <section className="panel">
-            <h2 className="pform__h">Media <small>The first image is used if no primary is chosen · max 10</small></h2>
+            <h2 className="pform__h">Media <small>Upload images or add image, video or YouTube links · max 10</small></h2>
             <ImageDropzone
               items={items}
               onChange={setItems}

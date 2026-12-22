@@ -1,7 +1,10 @@
 'use client';
 import { useRef, useState } from 'react';
-import { FiChevronLeft, FiChevronRight, FiStar, FiTrash2, FiUpload } from 'react-icons/fi';
+import { FiChevronLeft, FiChevronRight, FiLink, FiPlay, FiStar, FiTrash2, FiUpload } from 'react-icons/fi';
 import { IMAGE_TYPES, MAX_UPLOAD_MB, imageFileError } from '@/lib/images';
+import { isHttpUrl, mediaKind, youtubeThumb } from '@/lib/media';
+
+const KIND_LABEL = { image: 'image', video: 'video', youtube: 'YouTube video' };
 
 const ok = (file, onReject) => {
   const error = imageFileError(file);
@@ -9,10 +12,25 @@ const ok = (file, onReject) => {
   return !error;
 };
 
-/** Multi-image: drag & drop, preview, choose primary, reorder, remove. */
+/** Multi-media: drag & drop or add by link, preview, choose primary, reorder, remove. */
 export default function ImageDropzone({ items, onChange, primary, onPrimary, max = 10, onReject }) {
   const input = useRef(null);
   const [drag, setDrag] = useState(false);
+  const [link, setLink] = useState('');
+  const [linkError, setLinkError] = useState('');
+
+  const addLink = () => {
+    const url = link.trim();
+    if (!isHttpUrl(url)) { setLinkError('Paste a full link starting with http:// or https://'); return; }
+    if (items.length >= max) { setLinkError(`Maximum ${max} items`); return; }
+    if (items.some((it) => it.link === url)) { setLinkError('This link is already added'); return; }
+    const kind = mediaKind(url);
+    const next = [...items, { key: `l-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, link: url, kind, url: kind === 'youtube' ? youtubeThumb(url) : url }];
+    onChange(next);
+    if (!primary && kind === 'image') onPrimary(next[next.length - 1].key);
+    setLink('');
+    setLinkError('');
+  };
 
   const add = (files) => {
     const next = [...items];
@@ -57,7 +75,14 @@ export default function ImageDropzone({ items, onChange, primary, onPrimary, max
             const isPrimary = it.key === primary;
             return (
               <figure key={it.key} className={`mgrid__item${isPrimary ? ' is-primary' : ''}`}>
-                <img src={it.url} alt={`Image ${i + 1}`} />
+                {it.kind === 'video' ? (
+                  <video src={it.url} muted playsInline preload="metadata" aria-label={`Video ${i + 1}`} />
+                ) : (
+                  <img src={it.url} alt={`${KIND_LABEL[it.kind || 'image']} ${i + 1}`} onError={(e) => { e.currentTarget.closest('figure')?.classList.add('is-broken'); }} />
+                )}
+                {it.kind && it.kind !== 'image' && <span className="mgrid__play" aria-hidden="true"><FiPlay /></span>}
+                {(it.link || it.linked) && <span className="mgrid__tag" title={it.link || it.linked}><FiLink aria-hidden="true" /> Link</span>}
+                <span className="mgrid__broken">Can&rsquo;t load this link</span>
                 {isPrimary && <span className="mgrid__badge">Primary</span>}
                 <div className="mgrid__bar">
                   {!isPrimary && <button type="button" onClick={() => onPrimary(it.key)} aria-label={`Make image ${i + 1} the primary image`} title="Make primary"><FiStar aria-hidden="true" /></button>}
@@ -76,6 +101,28 @@ export default function ImageDropzone({ items, onChange, primary, onPrimary, max
           )}
         </div>
       )}
+      <div className="mlink">
+        <label htmlFor="media-link" className="mlink__label">Or add by link</label>
+        <div className="mlink__row">
+          <FiLink aria-hidden="true" className="mlink__ic" />
+          <input
+            id="media-link"
+            type="url"
+            inputMode="url"
+            placeholder="https://… image, video (.mp4) or YouTube link"
+            value={link}
+            onChange={(e) => { setLink(e.target.value); setLinkError(''); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLink(); } }}
+            aria-invalid={Boolean(linkError)}
+            aria-describedby={linkError ? 'media-link-error' : 'media-link-hint'}
+            disabled={items.length >= max}
+          />
+          <button type="button" className="btn btn--sm" onClick={addLink} disabled={!link.trim() || items.length >= max}>Add link</button>
+        </div>
+        {linkError
+          ? <div id="media-link-error" className="field__error" role="alert">{linkError}</div>
+          : <small id="media-link-hint" className="mlink__hint">Linked media isn't copied to your server: if the link stops working, it disappears from the product.</small>}
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { imageUrl } from "@/lib/api";
 import { smallImage } from "@/lib/images";
+import { youtubeEmbed, youtubeId, youtubeThumb } from "@/lib/media";
 import ResponsiveImage from "./ResponsiveImage";
 import { TEST_IDS } from "./testIds";
 
@@ -103,17 +104,18 @@ export default function ProductGallery({
   // Normalize images and optional videos into one unified media list
   const mediaList = useMemo(() => {
     const formattedImages = images.map((img, idx) => {
-      const isVid = isVideoItem(img);
+      const src =
+        img.image_path ||
+        img.src ||
+        img.url ||
+        (typeof img === "string" ? img : "");
+      const yt = Boolean(youtubeId(src));
       return {
         id: img.id ?? `img-${idx}`,
-        type: isVid ? "video" : "image",
-        src:
-          img.image_path ||
-          img.src ||
-          img.url ||
-          (typeof img === "string" ? img : ""),
+        type: yt ? "youtube" : isVideoItem(img) ? "video" : "image",
+        src,
         variants: img.variants,
-        poster: img.poster || img.thumbnail || "",
+        poster: img.poster || img.thumbnail || (yt ? youtubeThumb(src) : ""),
       };
     });
 
@@ -199,7 +201,18 @@ export default function ProductGallery({
     >
       {/* Main Preview: Video Player or Image */}
       <div className="gallery__stage position-relative overflow-hidden rounded-2">
-        {activeMedia.type === "video" ? (
+        {activeMedia.type === "youtube" ? (
+          <div className="gallery__main gallery__main--youtube rounded-2 w-100">
+            <iframe
+              key={activeMedia.src}
+              src={youtubeEmbed(activeMedia.src)}
+              title={`${title} - video ${i + 1}`}
+              allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+              loading="lazy"
+            />
+          </div>
+        ) : activeMedia.type === "video" ? (
           <video
             ref={videoRef}
             key={activeSrc}
@@ -252,7 +265,7 @@ export default function ProductGallery({
                       : "border-secondary-subtle"
                   }`}
                   onClick={() => selectMedia(idx)}
-                  aria-label={`Show ${m.type} ${idx + 1}`}
+                  aria-label={`Show ${m.type === "image" ? "image" : "video"} ${idx + 1}`}
                   aria-current={isCurrent ? "true" : undefined}
                   data-testid={
                     TEST_IDS?.productGalleryThumbnail
@@ -269,7 +282,7 @@ export default function ProductGallery({
                         loading="lazy"
                         className="w-100 h-100 object-fit-cover"
                       />
-                      {m.type === "video" && <VideoPlayBadge />}
+                      {m.type !== "image" && <VideoPlayBadge />}
                     </>
                   ) : (
                     <div className="w-100 h-100 bg-dark d-flex align-items-center justify-content-center text-white">
