@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useDialogFocus from '@/components/admin/useDialogFocus';
-import { FiCheck, FiChevronRight, FiMail, FiMessageCircle, FiPhone, FiPrinter, FiRotateCcw, FiSearch, FiX, FiXCircle } from 'react-icons/fi';
+import { FiCheck, FiChevronRight, FiMail, FiMessageCircle, FiPhone, FiPrinter, FiRotateCcw, FiSearch, FiTrash2, FiX, FiXCircle } from 'react-icons/fi';
 import { adminFetch } from '@/lib/api';
 import { smallImage } from '@/lib/images';
 import { formatPrice } from '@/lib/utils';
@@ -29,6 +29,12 @@ const isOnline = (o) => o.payment_method === 'phonepe';
 const isPaidOnline = (o) => isOnline(o) && o.payment_status === 'paid';
 // Paid online orders are cancelled only through Cancel & refund, so the money goes back
 const statusOptions = (o) => (isPaidOnline(o) ? STATUSES.filter((s) => s !== 'cancelled') : STATUSES);
+// Mirrors the server's rule: paid, shipping or refunding orders have to be settled before they can be deleted
+const canDelete = (o) => {
+  if (o.payment_status === 'pending' || ['INITIATING', 'PENDING'].includes(o.refund?.state)) return false;
+  if (['cancelled', 'delivered'].includes(o.status)) return true;
+  return !isPaidOnline(o) && !(o.shipment?.provider === 'shiprocket' && o.shipment.sr_order_id);
+};
 const REFUND_STATE = { INITIATING: 'Sending to PhonePe', PENDING: 'Processing', COMPLETED: 'Refunded', FAILED: 'Failed' };
 const payLabel = (o) => (isOnline(o) ? `PhonePe · ${PAY_STATUS[o.payment_status] || o.payment_status}` : 'Cash on delivery');
 // The PhonePe order that was paid, else the latest attempt
@@ -60,6 +66,8 @@ export default function AdminOrders() {
   const drawerRef = useRef(null);
   useDialogFocus(drawerRef, !!detail);
   const [cancelling, setCancelling] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [picked, setPicked] = useState([]);
   const [printing, setPrinting] = useState('');
 
@@ -83,10 +91,10 @@ export default function AdminOrders() {
 
   useEffect(() => {
     if (!detail) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape' && !cancelling) setDetail(null); };
+    const onKey = (e) => { if (e.key === 'Escape' && !cancelling && !deleting) setDetail(null); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [detail, cancelling]);
+  }, [detail, cancelling, deleting]);
 
   const change = async (id, next) => {
     try {
@@ -95,6 +103,17 @@ export default function AdminOrders() {
       toast(`Order marked ${next}`); load();
       if (detail?.id === id) setDetail((d) => ({ ...d, status: next }));
     } catch (e) { onError(e); load(); }
+  };
+
+  const removeOrder = async (confirm) => {
+    setDeleteBusy(true);
+    try {
+      const r = await adminFetch(`/admin/orders/${detail.id}`, { method: 'DELETE', body: { confirm } });
+      setDeleting(false);
+      setDetail(null);
+      toast(r.message || 'Order deleted');
+      if (st.rows.length === 1 && page > 1) setPage(page - 1); else load();
+    } catch (e) { onError(e); } finally { setDeleteBusy(false); }
   };
 
   const [refundBusy, setRefundBusy] = useState(false);
@@ -328,18 +347,19 @@ export default function AdminOrders() {
               </section>
             </div>
 
-            {isPaidOnline(detail) && !detail.refund?.state ? (
-              <footer className="drawer__foot">
+            <footer className="drawer__foot">
+              {isPaidOnline(detail) && !detail.refund?.state ? (
                 <button className="btn btn--danger drawer__cancel" disabled={refundBusy} onClick={() => setCancelling(true)}>
                   {detail.status === 'cancelled' ? <FiRotateCcw aria-hidden="true" /> : <FiXCircle aria-hidden="true" />}
                   {detail.status === 'cancelled' ? 'Refund' : 'Cancel & refund'} {formatPrice((detail.payment?.amount_paise ?? detail.total * 100) / 100)}
                 </button>
-              </footer>
-            ) : detail.status !== 'cancelled' && !isPaidOnline(detail) && (
-              <footer className="drawer__foot">
+              ) : detail.status !== 'cancelled' && !isPaidOnline(detail) && (
                 <button className="btn btn--danger drawer__cancel" onClick={() => setCancelling(true)}><FiXCircle aria-hidden="true" />Cancel order</button>
-              </footer>
-            )}
+              )}
+              {canDelete(detail) && (
+                <button className="btn btn--outline btn--danger-outline drawer__delete" onClick={() => setDeleting(true)}><FiTrash2 aria-hidden="true" />Delete order</button>
+              )}
+            </footer>
           </aside>
         </div>
       )}
@@ -353,6 +373,17 @@ export default function AdminOrders() {
           : `Cancel order ${detail?.order_number}? Stock will be returned and it can’t be reopened.`}
         onConfirm={async () => { if (detail && isPaidOnline(detail)) await cancelAndRefund(); else await change(detail.id, 'cancelled'); setCancelling(false); }}
         onCancel={() => setCancelling(false)}
+      />
+      <ConfirmModal
+        open={deleting && !!detail}
+        title="Delete this order?"
+        phrase="delete order"
+        confirmText="Delete order"
+        cancelText="Keep order"
+        message={`Order ${detail?.order_number} will be permanently removed, also from the customer’s account. This can’t be undone.${detail && isPaidOnline(detail) && detail.refund?.state !== 'COMPLETED' ? ' The payment for this order has not been refunded, and deleting it will not refund it.' : ''}`}
+        busy={deleteBusy}
+        onConfirm={removeOrder}
+        onCancel={() => { if (!deleteBusy) setDeleting(false); }}
       />
     </div>
   );
