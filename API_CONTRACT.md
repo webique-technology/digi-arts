@@ -51,6 +51,7 @@ The browser always calls `/api/*` on the Next.js domain; `next.config.js` proxie
 | GET/POST | `/api/admin/coupons` | list / create `{code,type(percent|fixed),value,min_order,max_discount,usage_limit,expires_at,status}` |
 | PUT/PATCH/DELETE | `/api/admin/coupons/{id}` | update / `{status}` / delete |
 | GET/PATCH | `/api/admin/orders/{id}` | detail with items / `{status}` (`new,confirmed,shipped,delivered,cancelled`) |
+| DELETE | `/api/admin/orders/{id}` | `{confirm:"delete order"}`; 422 for paid (refund first), refunding, or Shiprocket-booked orders. Stock returns for new/confirmed orders |
 | GET | `/api/admin/messages` | contact messages |
 | PATCH/DELETE | `/api/admin/messages/{id}` | `{is_read}` / delete |
 | GET / PUT | `/api/admin/settings/announcement` | JSON `{enabled, message (max 120), link (/path or http(s) URL), link_text (max 30)}`; 422 with field errors |

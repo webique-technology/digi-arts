@@ -41,7 +41,8 @@ const BANNER_IMAGES = {
 
 const str = (v) => (typeof v === "string" ? v : "");
 
-export async function generateMetadata({ searchParams = {} }) {
+export async function generateMetadata(props) {
+  const searchParams = (await props.searchParams) || {};
   const slug = str(searchParams.category);
   const filtered = ["min", "max", "sort", "q", "in_stock", "bestseller"].some((k) => searchParams[k]);
   const base = { robots: filtered ? { index: false, follow: true } : undefined };
@@ -74,7 +75,8 @@ const filterCategories = (tree) =>
     .filter((c) => c.product_count > 0)
     .map((c) => ({ ...c, children: (c.children || []).filter((s) => s.product_count > 0) }));
 
-export default async function ProductsPage({ searchParams = {} }) {
+export default async function ProductsPage(props) {
+  const searchParams = (await props.searchParams) || {};
   const limit = 16;
   const sortBy = searchParams.sort || (searchParams.category ? "featured" : "name_asc");
 
@@ -97,9 +99,7 @@ export default async function ProductsPage({ searchParams = {} }) {
   const slug = str(searchParams.category);
   const { category: current, parent } = findCategory(tree, slug);
   const top = parent || current;
-   const params = await searchParams;
-
-  const isBestSeller = params?.bestseller === "1";
+  const isBestSeller = searchParams.bestseller === "1";
 
   const bannerImage = isBestSeller
     ? "/images/inner-banner/best-sellar.png"

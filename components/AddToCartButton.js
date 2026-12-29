@@ -6,7 +6,7 @@ import { BagIcon } from "./Icons";
 import { TEST_IDS } from "./testIds";
 import { IoCartOutline } from "react-icons/io5";
 import { trackMetaEvent } from "@/lib/metaPixel";
-import { finalPrice } from "@/lib/utils";
+import { finalPrice, quantityLineTotal } from "@/lib/utils";
 
 export default function AddToCartButton({
   product,
@@ -49,7 +49,7 @@ export default function AddToCartButton({
             quantity,
           },
         ],
-        value: productPrice * quantity,
+        value: quantityLineTotal(productPrice, quantity),
         currency: "INR",
       });
     }

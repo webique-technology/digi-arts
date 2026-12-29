@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { trackMetaEvent } from "@/lib/metaPixel";
+import { metaItems, trackMetaEvent } from "@/lib/metaPixel";
 import { useRouter } from "next/navigation";
 import { Container, Row, Col, Form } from "react-bootstrap";
 import { useCart } from "./CartProvider";
@@ -314,6 +314,12 @@ useEffect(() => {
         if (buyNow) markBuyNowOrder(data.order_number);
         if (data.payment_status === "pending" && isPhonePePayPage(data.redirect_url)) {
           leaving = true;
+          // PhonePe collects the payment details on its own page, so this is the last step we can see
+          trackMetaEvent(
+            "AddPaymentInfo",
+            { ...metaItems(items), value: Number(data.total) || 0, currency: "INR" },
+            `pay-${data.order_number}`,
+          );
           window.location.assign(data.redirect_url);
           return;
         }
