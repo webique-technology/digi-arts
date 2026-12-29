@@ -13,7 +13,8 @@ async function loadPost(slug) {
 }
 
 export async function generateMetadata({ params }) {
-  const { post, status } = await getBlog(params.slug);
+  const { slug } = await params;
+  const { post, status } = await getBlog(slug);
   if (!post) {
     return {
       title:
@@ -60,6 +61,7 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function BlogDetailPage({ params }) {
-  const post = await loadPost(params.slug);
+  const { slug } = await params;
+  const post = await loadPost(slug);
   return <BlogDetailContent post={post} />;
 }

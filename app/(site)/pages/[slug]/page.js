@@ -6,14 +6,16 @@ export const dynamicParams = false;
 export const generateStaticParams = () =>
   Object.keys(PAGES).map((slug) => ({ slug }));
 
-export function generateMetadata({ params }) {
-  const p = PAGES[params.slug];
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const p = PAGES[slug];
   return p
-    ? { title: p.title, alternates: { canonical: `/pages/${params.slug}` } }
+    ? { title: p.title, alternates: { canonical: `/pages/${slug}` } }
     : {};
 }
 
-export default function InfoPage({ params }) {
+export default async function InfoPage({ params: paramsPromise }) {
+  const params = await paramsPromise;
   const p = PAGES[params.slug];
   if (!p) notFound();
   return (

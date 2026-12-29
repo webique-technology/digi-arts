@@ -18,6 +18,7 @@ const securityHeaders = [
 
 module.exports = {
   poweredByHeader: false,
+  outputFileTracingRoot: __dirname,
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

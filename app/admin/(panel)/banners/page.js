@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FiCalendar, FiChevronLeft, FiChevronRight, FiEdit2, FiLink, FiPlus, FiTrash2, FiUpload } from "react-icons/fi";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { adminFetch } from "@/lib/api";
 import { smallImage } from "@/lib/images";
 import { useAdmin } from "@/components/admin/AdminProvider";
@@ -24,7 +24,8 @@ const schedule = (r, now) => {
 export default function AdminBanners({ searchParams }) {
   const router = useRouter();
   const { toast, onError } = useAdmin();
-  const [tab, setTab] = useState(placementOf(searchParams?.placement).value);
+  const { placement } = use(searchParams);
+  const [tab, setTab] = useState(placementOf(placement).value);
   const [st, setSt] = useState({ loading: true, rows: [] });
   const [del, setDel] = useState(null);
   const [busy, setBusy] = useState(false);
