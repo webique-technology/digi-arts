@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import MetaViewContent from "@/components/MetaViewContent";
 import { descriptionHtml, stripHtml, truncate, finalPrice, isOnSale, SITE } from "@/lib/utils";
 import ProductGallery from "@/components/ProductGallery";
 import ProductCard from "@/components/ProductCard";
@@ -145,7 +146,10 @@ export default async function ProductPage({ params }) {
   return (
     <>
       <JsonLd data={productLd} />
-
+      <MetaViewContent
+        productId={p.id}
+        price={price}
+      />
       <main className="product-detail-page py-3">
         <div className="container px-lg-5">
           {offline && (

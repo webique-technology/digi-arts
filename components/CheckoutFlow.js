@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { trackMetaEvent } from "@/lib/metaPixel";
 import { useRouter } from "next/navigation";
 import { Container, Row, Col, Form } from "react-bootstrap";
 import { useCart } from "./CartProvider";
@@ -170,7 +171,46 @@ export default function CheckoutFlow() {
     0,
     Math.round((subtotal - discount + ship) * 100) / 100,
   );
+// Meta Pixel - InitiateCheckout
+const checkoutTracked = useRef(false);
 
+useEffect(() => {
+  if (
+    !ready ||
+    !authReady ||
+    !isLoggedIn ||
+    !items.length ||
+    hasPreviewItems ||
+    checkoutTracked.current
+  ) {
+    return;
+  }
+
+  checkoutTracked.current = true;
+
+  trackMetaEvent("InitiateCheckout", {
+    content_ids: items.map((item) => String(item.id)),
+    content_type: "product",
+    contents: items.map((item) => ({
+      id: String(item.id),
+      quantity: Number(item.qty) || 1,
+    })),
+    num_items: items.reduce(
+      (sum, item) => sum + Number(item.qty || 0),
+      0
+    ),
+    value: Math.max(0, subtotal - discount),
+    currency: "INR",
+  });
+}, [
+  ready,
+  authReady,
+  isLoggedIn,
+  items,
+  hasPreviewItems,
+  subtotal,
+  discount,
+]);
   const validateForm = () => {
     const errs = {};
     if (!f.firstName.trim()) errs.firstName = "Enter your first name";
