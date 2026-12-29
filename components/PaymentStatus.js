@@ -17,7 +17,7 @@ import {
   endBuyNow,
   BUY_NOW_PATH,
 } from "@/lib/buyNow";
-import { trackMetaEvent } from "@/lib/metaPixel";
+import { metaItems, trackMetaEvent } from "@/lib/metaPixel";
 
 const POLL_MS = 3000;
 const POLL_FOR_MS = 2 * 60 * 1000;
@@ -81,6 +81,7 @@ export default function PaymentStatus() {
           trackMetaEvent(
             "Purchase",
             {
+              ...metaItems((o.items || []).map((i) => ({ id: i.id, qty: i.quantity }))),
               value: Number(o.total) || 0,
               currency: "INR",
               order_id: String(o.order_number),
