@@ -139,6 +139,7 @@ export default function AdminOrders() {
   const from = total ? (page - 1) * 12 + 1 : 0;
   const to = Math.min(page * 12, total);
   const stepAt = detail ? FLOW.indexOf(detail.status) : -1;
+  const stepDone = (n) => n < stepAt || (n === stepAt && n === FLOW.length - 1);
 
   const printableRows = st.rows.filter(printable);
   const pickedHere = picked.filter((id) => printableRows.some((r) => r.id === id));
@@ -238,8 +239,8 @@ export default function AdminOrders() {
                 <>
                   <ol className="steps">
                     {FLOW.map((s, n) => (
-                      <li key={s} className={n < stepAt ? 'is-done' : n === stepAt ? 'is-current' : ''}>
-                        <span>{n < stepAt ? <FiCheck aria-hidden="true" /> : n + 1}</span>{s}
+                      <li key={s} className={stepDone(n) ? 'is-done' : n === stepAt ? 'is-current' : ''}>
+                        <span>{stepDone(n) ? <FiCheck aria-hidden="true" /> : n + 1}</span>{s}
                       </li>
                     ))}
                   </ol>
